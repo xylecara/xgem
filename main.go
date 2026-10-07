@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/gopxl/beep"
@@ -22,7 +23,13 @@ func main() {
 		return
 	}
 
-	soundFile, err := os.Open(os.Args[1])
+	dir, err := os.Getwd()
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	path := dir + "/" + os.Args[1]
+	soundFile, err := os.Open(path)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -50,19 +57,22 @@ func main() {
 
 	speaker.Init(format.SampleRate, format.SampleRate.N(time.Second/10))
 
+	ctrl := &beep.Ctrl{Streamer: beep.Loop(1, streamer), Paused: false}
+
 	done := make(chan bool)
-	speaker.Play(beep.Seq(streamer, beep.Callback(func() {
+	speaker.Play(beep.Seq(ctrl, beep.Callback(func() {
 		done <- true
 	})))
 
 	var commands string
-	fmt.Println("enter \"exit\" to exit program, \"replay\" to replay a song")
+	fmt.Println("enter \"exit\" to exit program, \"replay\" to replay a song, \"pause\" to pause a song, \"play\" to unpause a song.")
+
 player:
 	for {
 		fmt.Print("> ")
 		fmt.Scanln(&commands)
 
-		switch commands {
+		switch strings.ToLower(commands) {
 		case "exit":
 			break player
 
@@ -77,16 +87,34 @@ player:
 				}
 				speaker.Unlock()
 
-				speaker.Play(beep.Seq(streamer, beep.Callback(func() {
+				speaker.Play(beep.Seq(ctrl, beep.Callback(func() {
 					done <- true
 				})))
 
 			default:
-				fmt.Println("A song is still playing")
+				fmt.Println("> xgem: A song is still playing")
+			}
+		
+		case "pause":
+			if !ctrl.Paused {
+				speaker.Lock()
+				ctrl.Paused = true
+				speaker.Unlock()
+			} else {
+				fmt.Println("> xgem: The song is already paused")
+			}
+
+		case "play":
+			if ctrl.Paused {
+				speaker.Lock()
+				ctrl.Paused = false
+				speaker.Unlock()
+			} else {
+				fmt.Println("> xgem: The song is already playing")
 			}
 
 		default:
-			fmt.Println("Unknown command")
+			fmt.Println("> xgem: Unknown command")
 		}
 	}
 }
