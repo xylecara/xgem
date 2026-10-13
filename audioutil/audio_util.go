@@ -6,7 +6,9 @@ import (
 	"path/filepath"
 
 	"github.com/gopxl/beep"
+	"github.com/gopxl/beep/flac"
 	"github.com/gopxl/beep/mp3"
+	"github.com/gopxl/beep/vorbis"
 	"github.com/gopxl/beep/wav"
 )
 
@@ -28,6 +30,18 @@ func AudioDecoder(soundFile *os.File) (beep.StreamSeekCloser, beep.Format, error
 
 	case ".mp3":
 		streamer, format, err = mp3.Decode(soundFile)
+		if err != nil {
+			return nil, beep.Format{}, err
+		}
+
+	case ".ogg":
+		streamer, format, err = vorbis.Decode(soundFile)
+		if err != nil {
+			return nil, beep.Format{}, err
+		}
+
+	case ".flac":
+		streamer, format, err = flac.Decode(soundFile)
 		if err != nil {
 			return nil, beep.Format{}, err
 		}

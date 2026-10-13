@@ -69,9 +69,17 @@ func AudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) error {
 				fmt.Println("> xgem: The song is already playing")
 			}
 
+		case "help":
+			fmt.Println(`> xgem command list:
+> pause  -  pauses the song
+> play   -  unpauses the song
+> replay -  replays the song when finished
+> exit   -  exits the program`)
+
 		default:
 			fmt.Println("> xgem: Unknown command")
 		}
+
 	}
 
 	return nil
