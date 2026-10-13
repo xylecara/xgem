@@ -1,4 +1,4 @@
-module github/xylecara/xgem
+module github.com/xylecara/xgem
 
 go 1.27.1
 

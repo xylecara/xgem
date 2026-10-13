@@ -2,8 +2,8 @@ package main
 
 import (
 	"fmt"
-	"github/xylecara/xgem/audioutil"
-	"github/xylecara/xgem/player"
+	"github.com/xylecara/xgem/audioutil"
+	"github.com/xylecara/xgem/player"
 	"log"
 	"os"
 

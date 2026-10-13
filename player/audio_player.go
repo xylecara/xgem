@@ -21,17 +21,17 @@ func AudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) error {
 	speaker.Play(beep.Seq(ctrl, beep.Callback(func() {
 		done <- true
 	})))
-	
-	player:
+
+player:
 	for {
 		fmt.Print("> ")
 		fmt.Scanln(&commands)
 
 		switch strings.ToLower(commands) {
-		case "exit":
+		case "exit", "e":
 			break player
 
-		case "replay":
+		case "replay", "rp":
 			select {
 			case <-done:
 				done = make(chan bool)
@@ -50,8 +50,8 @@ func AudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) error {
 			default:
 				fmt.Println("> xgem: A song is still playing")
 			}
-		
-		case "pause":
+
+		case "pause", "ps":
 			if !ctrl.Paused {
 				speaker.Lock()
 				ctrl.Paused = true
@@ -60,7 +60,7 @@ func AudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) error {
 				fmt.Println("> xgem: The song is already paused")
 			}
 
-		case "play":
+		case "play", "pl":
 			if ctrl.Paused {
 				speaker.Lock()
 				ctrl.Paused = false
@@ -69,13 +69,28 @@ func AudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) error {
 				fmt.Println("> xgem: The song is already playing")
 			}
 
-		case "help":
+		case "help", "h":
 			fmt.Println(`> xgem command list:
-> pause  -  pauses the song
-> play   -  unpauses the song
-> replay -  replays the song when finished
-> exit   -  exits the program`)
+> pause, ps  -  pauses the song
+> play, pl   -  unpauses the song
+> replay, rp -  replays the song when finished
+> exit, e    -  exits the program
+> forward, f -  jumps the song forward
+> rewind, r  -  rewinds the song`)
 
+		case "forward", "f":
+			err := jumpDuration(streamer, format.SampleRate, 5)
+			if err != nil {
+				return err
+			}
+
+		case "rewind", "rw":
+			err := jumpDuration(streamer, format.SampleRate, -5)
+			if err != nil {
+				return err
+			}
+
+		
 		default:
 			fmt.Println("> xgem: Unknown command")
 		}
@@ -83,4 +98,22 @@ func AudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) error {
 	}
 
 	return nil
+}
+
+//helper function for jumping audio
+func jumpDuration(streamer beep.StreamSeekCloser, sampleRate beep.SampleRate, timeskip int) error {
+	currentPos := streamer.Position()
+
+	duration := time.Duration(timeskip) * time.Second
+
+	timeJump := sampleRate.N(duration)
+
+	targetPos := currentPos + timeJump
+	if targetPos < 0 {
+		targetPos = 0
+	} else if targetPos > streamer.Len() {
+		targetPos = streamer.Len()
+	}
+
+	return streamer.Seek(targetPos)
 }
