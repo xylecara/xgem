@@ -1,6 +1,7 @@
 package player
 
 import (
+	"bufio"
 	"fmt"
 	"os"
 	"strings"
@@ -11,7 +12,8 @@ import (
 )
 
 func AudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) error {
-	var commands string
+	reader := bufio.NewReader(os.Stdin)
+
 	fmt.Printf("xgem now playing %s. Incase you're lost, type \"help\"\n", os.Args[1])
 	speaker.Init(format.SampleRate, format.SampleRate.N(time.Second/10))
 
@@ -24,10 +26,12 @@ func AudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) error {
 
 player:
 	for {
-		fmt.Print("> ")
-		fmt.Scanln(&commands)
+		commands, err := GetInput(reader, "> ")
+		if err != nil {
+			return err
+		}
 
-		switch strings.ToLower(commands) {
+		switch strings.ToLower(commands[0]) {
 		case "exit", "e":
 			break player
 
@@ -76,7 +80,7 @@ player:
 > replay, rp -  replays the song when finished
 > exit, e    -  exits the program
 > forward, f -  jumps the song forward
-> rewind, r  -  rewinds the song`)
+> rewind, rw  -  rewinds the song`)
 
 		case "forward", "f":
 			err := jumpDuration(streamer, format.SampleRate, 5)
