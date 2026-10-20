@@ -2,10 +2,11 @@ package main
 
 import (
 	"fmt"
-	"github.com/xylecara/xgem/audioutil"
-	"github.com/xylecara/xgem/player"
 	"log"
 	"os"
+
+	"github.com/xylecara/xgem/audioutil"
+	"github.com/xylecara/xgem/player"
 
 	"github.com/gopxl/beep"
 )
@@ -36,7 +37,7 @@ func main() {
 	}
 	defer streamer.Close()
 
-	err = player.AudioPlayer(streamer, format)
+	err = player.SingleTrackAudioPlayer(streamer, format)
 	if err != nil {
 		log.Fatal(err)
 	}
