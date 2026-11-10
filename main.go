@@ -20,25 +20,35 @@ func main() {
 		return
 	}
 
-	dir, err := os.Getwd()
-	if err != nil {
-		log.Fatal(err)
-	}
+	switch os.Args[1] {
+	case "playlist":
+		err := player.MultiTrackAudioPlayer(streamer, format)
+		if err != nil {
+			log.Fatal(err)
+		}
+		
+	default:
+		dir, err := os.Getwd()
+		if err != nil {
+			log.Fatal(err)
+		}
 
-	path := dir + "/" + os.Args[1]
-	soundFile, err := os.Open(path)
-	if err != nil {
-		log.Fatal(err)
-	}
+		path := dir + "/" + os.Args[1]
+		soundFile, err := os.Open(path)
+		if err != nil {
+			log.Fatal(err)
+		}
 
-	streamer, format, err = audioutil.AudioDecoder(soundFile)
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer streamer.Close()
+		streamer, format, err = audioutil.AudioDecoder(soundFile, false, "")
+		if err != nil {
+			log.Fatal(err)
+		}
+		defer streamer.Close()
 
-	err = player.SingleTrackAudioPlayer(streamer, format)
-	if err != nil {
-		log.Fatal(err)
+		err = player.SingleTrackAudioPlayer(streamer, format)
+		if err != nil {
+			log.Fatal(err)
+		}
+
 	}
 }

@@ -14,13 +14,18 @@ import (
 
 var ErrNotSupported = errors.New("audioutil: audio extension is not supported")
 
-func AudioDecoder(soundFile *os.File) (beep.StreamSeekCloser, beep.Format, error){
+func AudioDecoder(soundFile *os.File, multiAudioMode bool, filename string) (beep.StreamSeekCloser, beep.Format, error){
 	var streamer beep.StreamSeekCloser
 	var format beep.Format
 	var err error
+	var ext string
 
-	ext := filepath.Ext(os.Args[1])
-
+	if !multiAudioMode {
+		ext = filepath.Ext(os.Args[1])
+	} else {
+		ext = filepath.Ext(filename)
+	}
+	
 	switch ext {
 	case ".wav":
 		streamer, format, err = wav.Decode(soundFile)
