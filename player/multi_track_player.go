@@ -63,7 +63,7 @@ func MultiTrackAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) e
 				return err
 			}
 
-			streamer, format, err := audioutil.AudioDecoder(songFile, true, input)
+			streamer, format, err := audioutil.MultiTrackDecoder(songFile, input)
 			if err != nil {
 				return err
 			}

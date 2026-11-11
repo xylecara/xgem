@@ -14,18 +14,31 @@ import (
 
 var ErrNotSupported = errors.New("audioutil: audio extension is not supported")
 
-func AudioDecoder(soundFile *os.File, multiAudioMode bool, filename string) (beep.StreamSeekCloser, beep.Format, error){
+func SingleTrackDecoder(soundFile *os.File) (beep.StreamSeekCloser, beep.Format, error){
+	ext := filepath.Ext(os.Args[1])
+	
+	streamer, format, err := formatDecoder(ext, soundFile) 
+	if err != nil {
+		return nil, beep.Format{}, err
+	}
+
+	return streamer, format, nil
+}
+
+func MultiTrackDecoder(soundFile *os.File, ext string) (beep.StreamSeekCloser, beep.Format, error) {
+	streamer, format, err := formatDecoder(filepath.Ext(ext), soundFile)
+	if err != nil {
+		return nil, beep.Format{}, err
+	}
+	
+	return streamer, format, nil
+}
+
+func formatDecoder(ext string, soundFile *os.File) (beep.StreamSeekCloser, beep.Format, error) {
 	var streamer beep.StreamSeekCloser
 	var format beep.Format
 	var err error
-	var ext string
 
-	if !multiAudioMode {
-		ext = filepath.Ext(os.Args[1])
-	} else {
-		ext = filepath.Ext(filename)
-	}
-	
 	switch ext {
 	case ".wav":
 		streamer, format, err = wav.Decode(soundFile)
@@ -48,12 +61,12 @@ func AudioDecoder(soundFile *os.File, multiAudioMode bool, filename string) (bee
 	case ".flac":
 		streamer, format, err = flac.Decode(soundFile)
 		if err != nil {
-			return nil, beep.Format{}, err
+		return nil, beep.Format{}, err
 		}
 
 	default:
 		return nil, beep.Format{}, ErrNotSupported
 	}
-	
+
 	return streamer, format, nil
 }

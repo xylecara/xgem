@@ -26,7 +26,7 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
-		
+
 	default:
 		dir, err := os.Getwd()
 		if err != nil {
@@ -39,7 +39,7 @@ func main() {
 			log.Fatal(err)
 		}
 
-		streamer, format, err = audioutil.AudioDecoder(soundFile, false, "")
+		streamer, format, err = audioutil.SingleTrackDecoder(soundFile)
 		if err != nil {
 			log.Fatal(err)
 		}
