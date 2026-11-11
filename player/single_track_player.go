@@ -25,7 +25,7 @@ func SingleTrackAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) 
 		done <- true
 	})))
 
-	player := AudioPlayer{
+	player := &AudioPlayer{
 		songFinished: songFinished,
 		done: done,
 

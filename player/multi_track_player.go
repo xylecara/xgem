@@ -3,6 +3,7 @@ package player
 import (
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -11,27 +12,46 @@ import (
 	"github.com/xylecara/xgem/audioutil"
 )
 
-type Queue struct {
-	streamers []beep.Streamer
+type Track struct {
+	streamer beep.Streamer
+	format   beep.Format
+	title    string
 }
 
-func (q *Queue) Add(streamers ...beep.Streamer) {
-	q.streamers = append(q.streamers, streamers...)
+type Queue struct {
+	tracks       []Track
+	currentTrack int
+}
+
+func (q *Queue) Add(Track Track) {
+	q.tracks = append(q.tracks, Track)
+}
+
+func (q *Queue) JumpToTrack(targetTrack int) {
+	if targetTrack < len(q.tracks) && targetTrack >= 0 {
+		q.currentTrack = targetTrack
+	} else {
+		fmt.Printf("Pick a number between %v and %v \n", 1, len(q.tracks))
+	}
 }
 
 func (q *Queue) Stream(samples [][2]float64) (n int, ok bool) {
 	filled := 0
 	for filled < len(samples) {
-		if len(q.streamers) == 0 {
+		//Play silence if there are no more tracks to be found
+		if q.currentTrack >= len(q.tracks) {
 			for i := range samples[filled:] {
 				samples[i][0] = 0
 				samples[i][1] = 0
 			}
 			break
 		}
-		n, ok := q.streamers[0].Stream(samples[filled:])
+
+		n, ok := q.tracks[q.currentTrack].streamer.Stream(samples[filled:])
+
+		//Moves to the track next in line instead of deleting the last track for replayability
 		if !ok {
-			q.streamers = q.streamers[1:]
+			q.currentTrack++
 		}
 
 		filled += n
@@ -46,18 +66,23 @@ func (q *Queue) Err() error {
 
 func MultiTrackAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) error {
 	var queue Queue
-	sampleRate := beep.SampleRate(48000)
+	targetSampleRate := beep.SampleRate(48000)
 
 	fmt.Println("Initializing playlist mode. Type in a song in the current folder to add in the playlist")
-	speaker.Init(sampleRate, sampleRate.N(time.Second/10))
+	speaker.Init(targetSampleRate, targetSampleRate.N(time.Second/10))
+
+initialize:
 	for {
 		var input string
 		fmt.Print("> ")
 		fmt.Scan(&input)
 
-		if strings.ToLower(input) == "exit" {
-			break
-		} else {
+		switch strings.ToLower(input) {
+		case "exit":
+			os.Exit(0)
+		case "done":
+			break initialize
+		default:
 			songFile, err := os.Open(input)
 			if err != nil {
 				return err
@@ -68,21 +93,41 @@ func MultiTrackAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) e
 				return err
 			}
 
-			resampled := beep.Resample(4, format.SampleRate, sampleRate, streamer)
+			resampled := beep.Resample(4, format.SampleRate, targetSampleRate, streamer)
 
 			speaker.Lock()
-			queue.Add(resampled)
+			queue.Add(
+				Track{
+					streamer: resampled,
+					format:   beep.Format{SampleRate: targetSampleRate, NumChannels: format.NumChannels, Precision: format.Precision},
+					title:    input,
+				},
+			)
 			speaker.Unlock()
 		}
 	}
 
 	fmt.Println("xgem is now playing a playlist. Incase you are lost, type \"help\"")
-
 	done := make(chan bool)
 	speaker.Play(beep.Seq(&queue, beep.Callback(func() {
 		done <- true
 	})))
 
-	<-done
+	for {
+		var command string
+		fmt.Print("> ")
+		fmt.Scanln(&command)
+
+		if command == "exit" {
+			break
+		} else {
+			num, err := strconv.Atoi(command)
+			if err != nil {
+				return err
+			}
+			queue.JumpToTrack(num - 1)
+		}
+	}
+
 	return nil
 }
