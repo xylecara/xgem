@@ -5,7 +5,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/xylecara/xgem/audioutil"
+	"github.com/xylecara/xgem/audio"
 	"github.com/xylecara/xgem/player"
 
 	"github.com/gopxl/beep"
@@ -39,7 +39,7 @@ func main() {
 			log.Fatal(err)
 		}
 
-		streamer, format, err = audioutil.SingleTrackDecoder(soundFile)
+		streamer, format, err = audio.SingleTrackDecoder(soundFile)
 		if err != nil {
 			log.Fatal(err)
 		}

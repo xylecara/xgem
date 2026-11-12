@@ -1,19 +1,19 @@
 package player
 
 import (
+	"bufio"
 	"fmt"
 	"os"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/gopxl/beep"
 	"github.com/gopxl/beep/speaker"
-	"github.com/xylecara/xgem/audioutil"
+	"github.com/xylecara/xgem/audio"
 )
 
 type Track struct {
-	streamer beep.Streamer
+	streamer beep.StreamSeekCloser
 	format   beep.Format
 	title    string
 }
@@ -65,7 +65,8 @@ func (q *Queue) Err() error {
 }
 
 func MultiTrackAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) error {
-	var queue Queue
+	queue := &Queue{}
+	reader := bufio.NewReader(os.Stdin)
 	targetSampleRate := beep.SampleRate(48000)
 
 	fmt.Println("Initializing playlist mode. Type in a song in the current folder to add in the playlist")
@@ -88,12 +89,12 @@ initialize:
 				return err
 			}
 
-			streamer, format, err := audioutil.MultiTrackDecoder(songFile, input)
+			streamer, format, err := audio.MultiTrackDecoder(songFile, input)
 			if err != nil {
 				return err
 			}
 
-			resampled := beep.Resample(4, format.SampleRate, targetSampleRate, streamer)
+			resampled := audio.NewResampledSeekCloser(4, format, targetSampleRate, streamer)
 
 			speaker.Lock()
 			queue.Add(
@@ -108,25 +109,26 @@ initialize:
 	}
 
 	fmt.Println("xgem is now playing a playlist. Incase you are lost, type \"help\"")
+	ctrl := &beep.Ctrl{Streamer: beep.Loop(1, queue.tracks[queue.currentTrack].streamer), Paused: false}
+
 	done := make(chan bool)
-	speaker.Play(beep.Seq(&queue, beep.Callback(func() {
+	speaker.Play(beep.Seq(queue.tracks[queue.currentTrack].streamer, beep.Callback(func() {
 		done <- true
 	})))
 
-	for {
-		var command string
-		fmt.Print("> ")
-		fmt.Scanln(&command)
+	player := &AudioPlayer{
+		songFinished: false,
+		done:         done,
 
-		if command == "exit" {
-			break
-		} else {
-			num, err := strconv.Atoi(command)
-			if err != nil {
-				return err
-			}
-			queue.JumpToTrack(num - 1)
-		}
+		reader:   reader,
+		ctrl:     ctrl,
+		streamer: queue.tracks[queue.currentTrack].streamer,
+		format:   queue.tracks[queue.currentTrack].format,
+	}
+
+	err := player.AudioControls()
+	if err != nil {
+		return err
 	}
 
 	return nil
