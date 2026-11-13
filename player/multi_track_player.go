@@ -12,60 +12,8 @@ import (
 	"github.com/xylecara/xgem/audio"
 )
 
-type Track struct {
-	streamer beep.StreamSeekCloser
-	format   beep.Format
-	title    string
-}
-
-type Queue struct {
-	tracks       []Track
-	currentTrack int
-}
-
-func (q *Queue) Add(Track Track) {
-	q.tracks = append(q.tracks, Track)
-}
-
-func (q *Queue) JumpToTrack(targetTrack int) {
-	if targetTrack < len(q.tracks) && targetTrack >= 0 {
-		q.currentTrack = targetTrack
-	} else {
-		fmt.Printf("Pick a number between %v and %v \n", 1, len(q.tracks))
-	}
-}
-
-func (q *Queue) Stream(samples [][2]float64) (n int, ok bool) {
-	filled := 0
-	for filled < len(samples) {
-		//Play silence if there are no more tracks to be found
-		if q.currentTrack >= len(q.tracks) {
-			for i := range samples[filled:] {
-				samples[i][0] = 0
-				samples[i][1] = 0
-			}
-			break
-		}
-
-		n, ok := q.tracks[q.currentTrack].streamer.Stream(samples[filled:])
-
-		//Moves to the track next in line instead of deleting the last track for replayability
-		if !ok {
-			q.currentTrack++
-		}
-
-		filled += n
-	}
-
-	return len(samples), true
-}
-
-func (q *Queue) Err() error {
-	return nil
-}
-
 func MultiTrackAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) error {
-	queue := &Queue{}
+	queue := &audio.Queue{}
 	reader := bufio.NewReader(os.Stdin)
 	targetSampleRate := beep.SampleRate(48000)
 
@@ -98,10 +46,10 @@ initialize:
 
 			speaker.Lock()
 			queue.Add(
-				Track{
-					streamer: resampled,
-					format:   beep.Format{SampleRate: targetSampleRate, NumChannels: format.NumChannels, Precision: format.Precision},
-					title:    input,
+				audio.Track{
+					Streamer: resampled,
+					Format:   beep.Format{SampleRate: targetSampleRate, NumChannels: format.NumChannels, Precision: format.Precision},
+					Title:    input,
 				},
 			)
 			speaker.Unlock()
@@ -109,10 +57,9 @@ initialize:
 	}
 
 	fmt.Println("xgem is now playing a playlist. Incase you are lost, type \"help\"")
-	ctrl := &beep.Ctrl{Streamer: beep.Loop(1, queue.tracks[queue.currentTrack].streamer), Paused: false}
-
+	ctrl := &beep.Ctrl{Streamer: queue, Paused: false}
 	done := make(chan bool)
-	speaker.Play(beep.Seq(queue.tracks[queue.currentTrack].streamer, beep.Callback(func() {
+	speaker.Play(beep.Seq(ctrl, beep.Callback(func() {
 		done <- true
 	})))
 
@@ -122,8 +69,8 @@ initialize:
 
 		reader:   reader,
 		ctrl:     ctrl,
-		streamer: queue.tracks[queue.currentTrack].streamer,
-		format:   queue.tracks[queue.currentTrack].format,
+		streamer: queue.Tracks[queue.CurrentTrack].Streamer,
+		format:   queue.Tracks[queue.CurrentTrack].Format,
 	}
 
 	err := player.AudioControls()

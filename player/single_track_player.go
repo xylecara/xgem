@@ -27,12 +27,12 @@ func SingleTrackAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) 
 
 	player := &AudioPlayer{
 		songFinished: songFinished,
-		done: done,
+		done:         done,
 
-		reader: reader,
-		ctrl: ctrl,
+		reader:   reader,
+		ctrl:     ctrl,
 		streamer: streamer,
-		format: format,
+		format:   format,
 	}
 
 	err := player.AudioControls()

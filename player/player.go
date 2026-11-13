@@ -1,28 +1,28 @@
 package player
 
 import (
+	"bufio"
 	"fmt"
 	"strings"
-	"bufio"
 	"time"
 
 	"github.com/gopxl/beep"
 	"github.com/gopxl/beep/speaker"
 )
 
-//To unify the control system for multi and single track players
+// To unify the control system for multi and single track players
 type AudioPlayer struct {
 	songFinished bool
-	done chan bool
+	done         chan bool
 
-	reader *bufio.Reader
-	ctrl *beep.Ctrl
+	reader   *bufio.Reader
+	ctrl     *beep.Ctrl
 	streamer beep.StreamSeekCloser
-	format beep.Format
+	format   beep.Format
 }
 
 func (p *AudioPlayer) AudioControls() error {
-	player:
+player:
 	for {
 		commands, err := GetInput(p.reader, "> ")
 		if err != nil {
@@ -113,6 +113,43 @@ func (p *AudioPlayer) AudioControls() error {
 
 	return nil
 }
+/*
+func (p *AudioPlayer) MultiTrackAudioControls() error {
+player:
+	for {
+		commands, err := GetInput(p.reader, "> ")
+		if err != nil {
+			return err
+		}
+
+		if len(commands) < 1 {
+			fmt.Println("> Empty command! Try typing \"help\" or \"h\" to learn about commands.")
+		} else {
+			switch strings.ToLower(commands[0]) {
+			case "exit", "e":
+				break player
+
+			case "", "":
+
+
+			case "", "":
+			
+
+			case "", "":
+
+
+			case "", "":
+
+
+			case "", "":
+
+
+			}
+		}
+	}
+
+	return nil
+}*/
 
 // helper function for jumping audio
 func jumpDuration(streamer beep.StreamSeekCloser, sampleRate beep.SampleRate, timeskip int) error {
