@@ -8,22 +8,38 @@ import (
 
 	"github.com/gopxl/beep"
 	"github.com/gopxl/beep/speaker"
+	"github.com/xylecara/xgem/audio"
 )
 
 // To unify the control system for multi and single track players
 type AudioPlayer struct {
 	songFinished bool
+	playlistMode bool
 	done         chan bool
 
 	reader   *bufio.Reader
 	ctrl     *beep.Ctrl
+	queue    *audio.Queue
 	streamer beep.StreamSeekCloser
 	format   beep.Format
 }
 
 func (p *AudioPlayer) AudioControls() error {
+	var currentTrack int
+
+	if p.playlistMode {
+		currentTrack = p.queue.CurrentTrack
+	}
+
 player:
 	for {
+		if p.playlistMode {
+			if currentTrack != p.queue.CurrentTrack {
+				p.streamer = p.queue.CurrentStream()
+				currentTrack = p.queue.CurrentTrack
+			}
+		}
+
 		commands, err := GetInput(p.reader, "> ")
 		if err != nil {
 			return err
@@ -113,6 +129,7 @@ player:
 
 	return nil
 }
+
 /*
 func (p *AudioPlayer) MultiTrackAudioControls() error {
 player:
@@ -133,7 +150,7 @@ player:
 
 
 			case "", "":
-			
+
 
 			case "", "":
 
@@ -153,6 +170,9 @@ player:
 
 // helper function for jumping audio
 func jumpDuration(streamer beep.StreamSeekCloser, sampleRate beep.SampleRate, timeskip int) error {
+	speaker.Lock()
+	defer speaker.Unlock()
+
 	currentPos := streamer.Position()
 
 	duration := time.Duration(timeskip) * time.Second

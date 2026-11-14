@@ -27,11 +27,13 @@ func SingleTrackAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) 
 
 	player := &AudioPlayer{
 		songFinished: songFinished,
+		playlistMode: false,
 		done:         done,
 
 		reader:   reader,
 		ctrl:     ctrl,
 		streamer: streamer,
+		queue: nil,
 		format:   format,
 	}
 

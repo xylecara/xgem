@@ -29,6 +29,13 @@ func (q *Queue) JumpToTrack(TargetTrack int) {
 	}
 }
 
+func (q *Queue) CurrentStream() beep.StreamSeekCloser {
+	if q.CurrentTrack >= 0 && q.CurrentTrack < len(q.Tracks) {
+		return q.Tracks[q.CurrentTrack].Streamer
+	}
+	return nil
+}
+
 func (q *Queue) Stream(samples [][2]float64) (n int, ok bool) {
 	filled := 0
 	for filled < len(samples) {

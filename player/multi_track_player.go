@@ -65,11 +65,13 @@ initialize:
 
 	player := &AudioPlayer{
 		songFinished: false,
+		playlistMode: true,
 		done:         done,
 
 		reader:   reader,
 		ctrl:     ctrl,
 		streamer: queue.Tracks[queue.CurrentTrack].Streamer,
+		queue: queue,
 		format:   queue.Tracks[queue.CurrentTrack].Format,
 	}
 
