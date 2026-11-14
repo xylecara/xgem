@@ -17,13 +17,8 @@ func SingleTrackAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) 
 	fmt.Printf("xgem now playing %s. Incase you're lost, type \"help\"\n", os.Args[1])
 	speaker.Init(format.SampleRate, format.SampleRate.N(time.Second/10))
 
-	ctrl := &beep.Ctrl{Streamer: beep.Loop(1, streamer), Paused: false}
-
+	ctrl := &beep.Ctrl{Streamer: streamer, Paused: false}
 	done := make(chan bool)
-	speaker.Play(beep.Seq(ctrl, beep.Callback(func() {
-		songFinished = true
-		done <- true
-	})))
 
 	player := &AudioPlayer{
 		songFinished: songFinished,
@@ -36,6 +31,11 @@ func SingleTrackAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) 
 		queue: nil,
 		format:   format,
 	}
+
+	speaker.Play(beep.Seq(ctrl, beep.Callback(func() {
+		player.songFinished = true
+		player.done <- true
+	})))
 
 	err := player.AudioControls()
 	if err != nil {

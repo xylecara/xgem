@@ -21,11 +21,24 @@ func (q *Queue) Add(Track Track) {
 	q.Tracks = append(q.Tracks, Track)
 }
 
-func (q *Queue) JumpToTrack(TargetTrack int) {
+func (q *Queue) JumpToTrack(TargetTrack int) error {
 	if TargetTrack < len(q.Tracks) && TargetTrack >= 0 {
 		q.CurrentTrack = TargetTrack
+		err := q.Tracks[q.CurrentTrack].Streamer.Seek(0)
+		if err != nil {
+			return err
+		}
 	} else {
 		fmt.Printf("Pick a number between %v and %v \n", 1, len(q.Tracks))
+	}
+
+	return nil
+}
+
+func (q *Queue) Reset() {
+	q.CurrentTrack = 0
+	for _, t := range q.Tracks {
+		t.Streamer.Seek(0)
 	}
 }
 
@@ -41,10 +54,10 @@ func (q *Queue) Stream(samples [][2]float64) (n int, ok bool) {
 	for filled < len(samples) {
 		//Play silence if there are no more tracks to be found
 		if q.CurrentTrack >= len(q.Tracks) {
-			for i := range samples[filled:] {
-				samples[i][0] = 0
-				samples[i][1] = 0
+			if filled == 0 {
+				return 0, false
 			}
+			
 			break
 		}
 
@@ -53,12 +66,13 @@ func (q *Queue) Stream(samples [][2]float64) (n int, ok bool) {
 		//Moves to the track next in line instead of deleting the last track for replayability
 		if !ok {
 			q.CurrentTrack++
+			continue
 		}
 
 		filled += n
 	}
 
-	return len(samples), true
+	return filled, true
 }
 
 func (q *Queue) Err() error {

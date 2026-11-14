@@ -13,6 +13,7 @@ import (
 )
 
 func MultiTrackAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) error {
+	songFinished := false
 	queue := &audio.Queue{}
 	reader := bufio.NewReader(os.Stdin)
 	targetSampleRate := beep.SampleRate(48000)
@@ -59,12 +60,8 @@ initialize:
 	fmt.Println("xgem is now playing a playlist. Incase you are lost, type \"help\"")
 	ctrl := &beep.Ctrl{Streamer: queue, Paused: false}
 	done := make(chan bool)
-	speaker.Play(beep.Seq(ctrl, beep.Callback(func() {
-		done <- true
-	})))
-
 	player := &AudioPlayer{
-		songFinished: false,
+		songFinished: songFinished,
 		playlistMode: true,
 		done:         done,
 
@@ -74,6 +71,11 @@ initialize:
 		queue: queue,
 		format:   queue.Tracks[queue.CurrentTrack].Format,
 	}
+
+	speaker.Play(beep.Seq(ctrl, beep.Callback(func() {
+		player.songFinished = true
+		player.done <- true
+	})))
 
 	err := player.AudioControls()
 	if err != nil {

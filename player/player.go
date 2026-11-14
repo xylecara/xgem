@@ -58,13 +58,19 @@ player:
 					p.songFinished = false
 					p.done = make(chan bool)
 					speaker.Lock()
-					err := p.streamer.Seek(0)
-					if err != nil {
+
+					if p.playlistMode {
+						p.queue.Reset()
+						p.ctrl = &beep.Ctrl{Streamer: p.queue, Paused: false}
+					} else {
+						p.ctrl = &beep.Ctrl{Streamer: p.streamer, Paused: false}
+						err := p.streamer.Seek(0)
+						if err != nil {
 						return err
+						}
 					}
 					speaker.Unlock()
 
-					p.ctrl = &beep.Ctrl{Streamer: beep.Loop(1, p.streamer), Paused: false}
 					speaker.Play(beep.Seq(p.ctrl, beep.Callback(func() {
 						p.songFinished = true
 						p.done <- true
@@ -94,12 +100,15 @@ player:
 
 			case "help", "h":
 				fmt.Println(`> xgem command list:
-> pause, ps  -  pauses the song
-> play, pl   -  unpauses the song
-> replay, rp -  replays the song when finished
-> exit, e    -  exits the program
-> forward, f -  jumps the song forward
-> rewind, rw  -  rewinds the song`)
+> pause, ps    -  pauses the song
+> play, pl     -  unpauses the song
+> replay, rp   -  replays the song when finished
+> exit, e      -  exits the program
+> forward, f   -  jumps the song forward
+> rewind, rw   -  rewinds the song
+> ----  PLAYLIST MODE ONLY  ----
+> skip, s      -  skips the current song
+> previous, p  -  returns to the last song in the playlist`)
 
 			case "forward", "f":
 				if p.songFinished {
@@ -121,6 +130,28 @@ player:
 					}
 				}
 
+			case "skip", "s":
+				if p.playlistMode {
+					if currentTrack < len(p.queue.Tracks)-1 {
+						p.queue.JumpToTrack(currentTrack + 1)
+					} else {
+						fmt.Println("> xgem: No tracks left to skip.")
+					}
+				} else {
+					fmt.Println("> xgem: You are not in playlist mode to be able to use this command.")
+				}
+
+			case "previous", "p":
+				if p.playlistMode {
+					if currentTrack > 0 {
+						p.queue.JumpToTrack(currentTrack - 1)
+					} else {
+						fmt.Println("> xgem: No tracks left to go back to.")
+					}
+				} else {
+					fmt.Println("> xgem: You are not in playlist mode to be able to use this command.")
+				}
+
 			default:
 				fmt.Println("> xgem: Unknown command")
 			}
@@ -129,44 +160,6 @@ player:
 
 	return nil
 }
-
-/*
-func (p *AudioPlayer) MultiTrackAudioControls() error {
-player:
-	for {
-		commands, err := GetInput(p.reader, "> ")
-		if err != nil {
-			return err
-		}
-
-		if len(commands) < 1 {
-			fmt.Println("> Empty command! Try typing \"help\" or \"h\" to learn about commands.")
-		} else {
-			switch strings.ToLower(commands[0]) {
-			case "exit", "e":
-				break player
-
-			case "", "":
-
-
-			case "", "":
-
-
-			case "", "":
-
-
-			case "", "":
-
-
-			case "", "":
-
-
-			}
-		}
-	}
-
-	return nil
-}*/
 
 // helper function for jumping audio
 func jumpDuration(streamer beep.StreamSeekCloser, sampleRate beep.SampleRate, timeskip int) error {

@@ -44,8 +44,7 @@ func (r *ResampledSeekCloser) Len() int {
 func (r *ResampledSeekCloser) Position() int {
 	return r.position
 }
-
-// 
+ 
 func (r *ResampledSeekCloser) Seek(p int) error {
 	if p < 0 {
 		p = 0
@@ -53,6 +52,7 @@ func (r *ResampledSeekCloser) Seek(p int) error {
 		p = r.Len()
 	}
 
+	// Simplified formula: p * r.sourceRate / r.targetRate
 	sourcePos := int(float64(p) * float64(r.sourceRate) / float64(r.targetRate))
 	if err := r.seeker.Seek(sourcePos); err != nil {
 		return err
