@@ -66,7 +66,7 @@ player:
 						p.ctrl = &beep.Ctrl{Streamer: p.streamer, Paused: false}
 						err := p.streamer.Seek(0)
 						if err != nil {
-						return err
+							return err
 						}
 					}
 					speaker.Unlock()
@@ -77,7 +77,11 @@ player:
 					})))
 
 				default:
-					fmt.Println("> xgem: A song is still playing")
+					if p.playlistMode {
+						fmt.Println("> xgem: The playlist is still playing")
+					} else {
+						fmt.Println("> xgem: A song is still playing")
+					}
 				}
 
 			case "pause", "ps":
@@ -133,6 +137,7 @@ player:
 			case "skip", "s":
 				if p.playlistMode {
 					if currentTrack < len(p.queue.Tracks)-1 {
+						fmt.Printf("> xgem: skipping to %s from %s\n", p.queue.Tracks[currentTrack+1].Title, p.queue.Tracks[currentTrack].Title)
 						p.queue.JumpToTrack(currentTrack + 1)
 					} else {
 						fmt.Println("> xgem: No tracks left to skip.")
@@ -144,6 +149,7 @@ player:
 			case "previous", "p":
 				if p.playlistMode {
 					if currentTrack > 0 {
+						fmt.Printf("> xgem: returning to %s from %s\n", p.queue.Tracks[currentTrack-1].Title, p.queue.Tracks[currentTrack].Title)
 						p.queue.JumpToTrack(currentTrack - 1)
 					} else {
 						fmt.Println("> xgem: No tracks left to go back to.")

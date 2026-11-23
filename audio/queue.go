@@ -2,6 +2,7 @@ package audio
 
 import (
 	"fmt"
+	"strconv"
 
 	"github.com/gopxl/beep"
 )
@@ -19,6 +20,17 @@ type Queue struct {
 
 func (q *Queue) Add(Track Track) {
 	q.Tracks = append(q.Tracks, Track)
+}
+
+func (q *Queue) TitleSorter() {
+	counts := make(map[string]int)
+
+	for i, track := range q.Tracks {
+		counts[track.Title]++
+		if counts[track.Title] > 1{
+			q.Tracks[i].Title = track.Title + "(" + strconv.Itoa(counts[track.Title]) + ")"
+		}
+	}
 }
 
 func (q *Queue) JumpToTrack(TargetTrack int) error {
@@ -57,7 +69,7 @@ func (q *Queue) Stream(samples [][2]float64) (n int, ok bool) {
 			if filled == 0 {
 				return 0, false
 			}
-			
+
 			break
 		}
 

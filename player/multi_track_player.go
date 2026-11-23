@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -45,17 +46,21 @@ initialize:
 
 			resampled := audio.NewResampledSeekCloser(4, format, targetSampleRate, streamer)
 
+			title := strings.TrimSuffix(input, filepath.Ext(input))
+
 			speaker.Lock()
 			queue.Add(
 				audio.Track{
 					Streamer: resampled,
 					Format:   beep.Format{SampleRate: targetSampleRate, NumChannels: format.NumChannels, Precision: format.Precision},
-					Title:    input,
+					Title:    title,
 				},
 			)
 			speaker.Unlock()
 		}
 	}
+
+	queue.TitleSorter()
 
 	fmt.Println("xgem is now playing a playlist. Incase you are lost, type \"help\"")
 	ctrl := &beep.Ctrl{Streamer: queue, Paused: false}
@@ -68,7 +73,7 @@ initialize:
 		reader:   reader,
 		ctrl:     ctrl,
 		streamer: queue.Tracks[queue.CurrentTrack].Streamer,
-		queue: queue,
+		queue:    queue,
 		format:   queue.Tracks[queue.CurrentTrack].Format,
 	}
 
