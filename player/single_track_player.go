@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/gopxl/beep"
+	"github.com/gopxl/beep/effects"
 	"github.com/gopxl/beep/speaker"
 )
 
@@ -18,6 +19,13 @@ func SingleTrackAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) 
 	speaker.Init(format.SampleRate, format.SampleRate.N(time.Second/10))
 
 	ctrl := &beep.Ctrl{Streamer: streamer, Paused: false}
+	volume := &effects.Volume{
+		Streamer: ctrl,
+		Base: 2,
+		Volume: 0,
+		Silent: false,
+	}
+
 	done := make(chan bool)
 
 	player := &AudioPlayer{
@@ -27,12 +35,13 @@ func SingleTrackAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) 
 
 		reader:   reader,
 		ctrl:     ctrl,
+		volume: volume,
 		streamer: streamer,
 		queue: nil,
 		format:   format,
 	}
 
-	speaker.Play(beep.Seq(ctrl, beep.Callback(func() {
+	speaker.Play(beep.Seq(volume, beep.Callback(func() {
 		player.songFinished = true
 		player.done <- true
 	})))

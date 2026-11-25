@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/gopxl/beep"
+	"github.com/gopxl/beep/effects"
 	"github.com/gopxl/beep/speaker"
 	"github.com/xylecara/xgem/audio"
 )
@@ -19,6 +20,7 @@ type AudioPlayer struct {
 
 	reader   *bufio.Reader
 	ctrl     *beep.Ctrl
+	volume 	 *effects.Volume
 	queue    *audio.Queue
 	streamer beep.StreamSeekCloser
 	format   beep.Format
@@ -61,9 +63,15 @@ player:
 
 					if p.playlistMode {
 						p.queue.Reset()
-						p.ctrl = &beep.Ctrl{Streamer: p.queue, Paused: false}
 					} else {
 						p.ctrl = &beep.Ctrl{Streamer: p.streamer, Paused: false}
+						p.volume = &effects.Volume{
+						Streamer: p.ctrl,
+						Base: 2,
+						Volume: 0,
+						Silent: false,
+					}
+
 						err := p.streamer.Seek(0)
 						if err != nil {
 							return err
@@ -71,7 +79,7 @@ player:
 					}
 					speaker.Unlock()
 
-					speaker.Play(beep.Seq(p.ctrl, beep.Callback(func() {
+					speaker.Play(beep.Seq(p.volume, beep.Callback(func() {
 						p.songFinished = true
 						p.done <- true
 					})))
@@ -156,6 +164,42 @@ player:
 					}
 				} else {
 					fmt.Println("> xgem: You are not in playlist mode to be able to use this command.")
+				}
+
+			case "increase", "iv":
+				if p.songFinished {
+					fmt.Println("> xgem: The song is finished! Try \"replay\" or \"rp\" to be able to increase volume again.")
+				} else {
+					if p.volume.Volume >= 3 {
+						fmt.Println("> xgem: The song is too loud. You can't increase volume anymore.")
+					} else {
+						speaker.Lock()
+						p.volume.Volume += 0.5
+						speaker.Unlock()
+					}
+				}
+
+			case "decrease", "dv":
+				if p.songFinished {
+					fmt.Println("> xgem: The song is finished! Try \"replay\" or \"rp\" to be able to decrease volume again.")
+				} else {
+					if p.volume.Volume <= -3 {
+						fmt.Println("> xgem: The song is too quiet. You can't decrease volume anymore. You can try \"mute\" or \"m\" to mute the track completely.")
+					}
+					speaker.Lock()
+					p.volume.Volume -= 0.5
+					speaker.Unlock()
+				}
+
+			case "mute", "m":
+				if p.songFinished {
+					fmt.Println("> xgem: The song is finished! Try \"replay\" or \"rp\" to be able to mute the volume again.")
+				} else {
+					if !p.volume.Silent {
+						p.volume.Silent = true
+					} else {
+						p.volume.Silent = false
+					}
 				}
 
 			default:

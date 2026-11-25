@@ -10,6 +10,7 @@ import (
 
 	"github.com/gopxl/beep"
 	"github.com/gopxl/beep/speaker"
+	"github.com/gopxl/beep/effects"
 	"github.com/xylecara/xgem/audio"
 )
 
@@ -57,6 +58,12 @@ func FolderAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) error
 	queue.TitleSorter()
 	fmt.Println("xgem is now playing a playlist. Incase you are lost, type \"help\"")
 	ctrl := &beep.Ctrl{Streamer: queue, Paused: false}
+	volume := &effects.Volume{
+		Streamer: ctrl,
+		Base: 2,
+		Volume: 0,
+		Silent: false,
+	}
 	done := make(chan bool)
 	
 	player := &AudioPlayer{
@@ -66,12 +73,13 @@ func FolderAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) error
 
 		reader:   reader,
 		ctrl:     ctrl,
+		volume: volume,
 		streamer: queue.Tracks[queue.CurrentTrack].Streamer,
 		queue:    queue,
 		format:   queue.Tracks[queue.CurrentTrack].Format,
 	}
 
-	speaker.Play(beep.Seq(ctrl, beep.Callback(func() {
+	speaker.Play(beep.Seq(volume, beep.Callback(func() {
 		player.songFinished = true
 		player.done <- true
 	})))
