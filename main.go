@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 
 	"github.com/xylecara/xgem/audio"
 	"github.com/xylecara/xgem/player"
@@ -28,27 +29,33 @@ func main() {
 		}
 
 	default:
-		dir, err := os.Getwd()
-		if err != nil {
-			log.Fatal(err)
-		}
+		if filepath.Ext(os.Args[1]) == "" {
+			err := player.FolderAudioPlayer(streamer, format)
+			if err != nil {
+				log.Fatal(err)
+			}
+		} else {
+			dir, err := os.Getwd()
+			if err != nil {
+				log.Fatal(err)
+			}
 
-		path := dir + "/" + os.Args[1]
-		soundFile, err := os.Open(path)
-		if err != nil {
-			log.Fatal(err)
-		}
+			path := dir + "/" + os.Args[1]
+			soundFile, err := os.Open(path)
+			if err != nil {
+				log.Fatal(err)
+			}
 
-		streamer, format, err = audio.SingleTrackDecoder(soundFile)
-		if err != nil {
-			log.Fatal(err)
-		}
-		defer streamer.Close()
+			streamer, format, err = audio.SingleTrackDecoder(soundFile)
+			if err != nil {
+				log.Fatal(err)
+			}
+			defer streamer.Close()
 
-		err = player.SingleTrackAudioPlayer(streamer, format)
-		if err != nil {
-			log.Fatal(err)
+			err = player.SingleTrackAudioPlayer(streamer, format)
+			if err != nil {
+				log.Fatal(err)
+			}
 		}
-
 	}
 }

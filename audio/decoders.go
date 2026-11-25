@@ -14,10 +14,10 @@ import (
 
 var ErrNotSupported = errors.New("audioutil: audio extension is not supported")
 
-func SingleTrackDecoder(soundFile *os.File) (beep.StreamSeekCloser, beep.Format, error){
+func SingleTrackDecoder(soundFile *os.File) (beep.StreamSeekCloser, beep.Format, error) {
 	ext := filepath.Ext(os.Args[1])
-	
-	streamer, format, err := formatDecoder(ext, soundFile) 
+
+	streamer, format, err := formatDecoder(ext, soundFile)
 	if err != nil {
 		return nil, beep.Format{}, err
 	}
@@ -30,7 +30,7 @@ func MultiTrackDecoder(soundFile *os.File, ext string) (beep.StreamSeekCloser, b
 	if err != nil {
 		return nil, beep.Format{}, err
 	}
-	
+
 	return streamer, format, nil
 }
 
@@ -61,7 +61,7 @@ func formatDecoder(ext string, soundFile *os.File) (beep.StreamSeekCloser, beep.
 	case ".flac":
 		streamer, format, err = flac.Decode(soundFile)
 		if err != nil {
-		return nil, beep.Format{}, err
+			return nil, beep.Format{}, err
 		}
 
 	default:
@@ -69,4 +69,29 @@ func formatDecoder(ext string, soundFile *os.File) (beep.StreamSeekCloser, beep.
 	}
 
 	return streamer, format, nil
+}
+
+func DirectoryReader(directory string) ([]string, error) {
+	var audioFile []string
+	
+	workDir, err := os.Getwd()
+	if err != nil {
+		return nil, err
+	}
+
+	files, err := os.ReadDir(filepath.Join(workDir, directory))
+	if err != nil {
+		return nil, err
+	}
+
+	for _, file := range files {
+		switch filepath.Ext(file.Name()) {
+		case ".wav", ".ogg", ".mp3", ".flac":
+			audioFile = append(audioFile, filepath.Join(workDir, directory, file.Name()))
+		default:
+			continue
+		}
+	}
+
+	return audioFile, nil
 }

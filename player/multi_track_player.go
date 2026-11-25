@@ -65,6 +65,7 @@ initialize:
 	fmt.Println("xgem is now playing a playlist. Incase you are lost, type \"help\"")
 	ctrl := &beep.Ctrl{Streamer: queue, Paused: false}
 	done := make(chan bool)
+	
 	player := &AudioPlayer{
 		songFinished: songFinished,
 		playlistMode: true,

@@ -2,3 +2,5 @@
 *.mp3
 *.ogg
 *.flac
+
+/test-playlist
