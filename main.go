@@ -28,6 +28,13 @@ func main() {
 			log.Fatal(err)
 		}
 
+	case "init":
+		err := initialize()
+		if err != nil {
+			log.Fatal(err)
+		}
+
+
 	default:
 		if filepath.Ext(os.Args[1]) == "" {
 			err := player.FolderAudioPlayer(streamer, format)
@@ -40,7 +47,7 @@ func main() {
 				log.Fatal(err)
 			}
 
-			path := dir + "/" + os.Args[1]
+			path := filepath.Join(dir, os.Args[1])
 			soundFile, err := os.Open(path)
 			if err != nil {
 				log.Fatal(err)

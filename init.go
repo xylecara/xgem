@@ -1,0 +1,145 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+)
+
+func initialize() error {
+	bt := "`"
+
+	html := `<!DOCTYPE html>
+<html>
+    <head>
+		<meta charset="UTF-8">
+        <title>xgem</title>
+        <link rel="stylesheet" href="style.css" type="text/css">
+    </head>
+
+    <body>
+        <video controls>
+            <source id="videoSource" src="http://localhost:8080/stream/" type="video/mp4">
+            Your web browser does not support video playing
+        </video>
+
+        <script src="script.js"></script>
+        <script src="video-end-checker.js"></script>
+    </body>
+</html>
+`
+
+	css := `body {
+    background-color: rgb(45, 45, 45);
+    display: flex;
+
+    flex-direction: column;
+    gap: 10px;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+video {
+    max-width: 100%;
+    height: auto;
+}`
+
+	script := `const source = document.getElementById("videoSource");
+const activeVideo = document.querySelector("video");
+
+source.src = ` + bt + `http://localhost:8080/stream?t=${Date.now()}` + bt + `;
+activeVideo.load();
+
+const handlers = {
+    ps: () => {
+        if (!activeVideo.paused) activeVideo.pause();
+    },
+    
+    pl: () => {
+        if (activeVideo.paused) activeVideo.play().catch(() => {});
+    },
+    
+    f: () => {
+        activeVideo.currentTime += 5;
+    },
+
+    rw: () => {
+        activeVideo.currentTime = Math.max(0, activeVideo.currentTime - 5);
+    },
+
+    rp: () => {
+        activeVideo.currentTime = 0;
+    },
+
+    rl: () => {
+        source.src = ` + bt + `http://localhost:8080/stream?t=${Date.now()}` + bt + `;
+        activeVideo.load();
+        activeVideo.play().catch(() => {});
+    },
+}
+
+function connectEvents() {
+    const events = new EventSource("http://localhost:8080/command/");
+
+    events.onmessage = (e) => {
+        try {
+            const { command } = JSON.parse(e.data);
+            handlers[command]?.();
+        } catch (err) {
+            console.error("Invalid event payload: ", err);
+        }
+    };
+    
+    events.onerror = (err) => {
+        console.error("SSE connection error: ", err);
+    };
+}
+
+connectEvents();
+`
+
+	videoEndChecker := `const video = document.querySelector("video")
+
+video.addEventListener("ended", () => {
+    fetch("http://localhost:8080/videoFinished",
+        {
+        method: "POST",
+        headers: {"Content-Type": "appliication/json"},
+        body: JSON.stringify({isFinished: true})
+        }
+    )
+});`
+
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return err
+	}
+
+	frontEndDir := filepath.Join(home, ".xgem", "front-end")
+
+	err = os.MkdirAll(frontEndDir, 0755)
+	if err != nil {
+		return err
+	}
+
+	htmlPath := filepath.Join(frontEndDir, "index.html")
+	cssPath := filepath.Join(frontEndDir, "style.css")
+	scriptPath := filepath.Join(frontEndDir, "script.js")
+	videoEndCheckerPath := filepath.Join(frontEndDir, "video-end-checker.js")
+	frontEndFiles := map[string]string {
+		html: htmlPath,
+		css: cssPath,
+		script: scriptPath,
+		videoEndChecker: videoEndCheckerPath,
+	}
+
+	for file, path := range frontEndFiles {
+		err := os.WriteFile(path, []byte(file), 0644)
+		if err != nil {
+			return fmt.Errorf("Couldn't build %s \n err: %v", path, err)
+		}
+	}
+
+	return nil
+}
