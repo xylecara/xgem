@@ -13,7 +13,6 @@ import (
 
 func SingleTrackAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) error {
 	reader := bufio.NewReader(os.Stdin)
-	songFinished := false
 
 	fmt.Printf("xgem now playing %s. Incase you're lost, type \"help\"\n", os.Args[1])
 	speaker.Init(format.SampleRate, format.SampleRate.N(time.Second/10))
@@ -26,12 +25,8 @@ func SingleTrackAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) 
 		Silent:   false,
 	}
 
-	done := make(chan bool)
-
 	player := &AudioPlayer{
-		songFinished: songFinished,
 		playlistMode: false,
-		done:         done,
 
 		reader:   reader,
 		ctrl:     ctrl,
@@ -41,10 +36,7 @@ func SingleTrackAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) 
 		format:   format,
 	}
 
-	speaker.Play(beep.Seq(volume, beep.Callback(func() {
-		player.songFinished = true
-		player.done <- true
-	})))
+	player.playToCompletion()
 
 	err := player.AudioControls()
 	if err != nil {

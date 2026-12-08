@@ -15,7 +15,6 @@ import (
 )
 
 func MultiTrackAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) error {
-	songFinished := false
 	queue := &audio.Queue{}
 	reader := bufio.NewReader(os.Stdin)
 	targetSampleRate := beep.SampleRate(48000)
@@ -71,12 +70,8 @@ initialize:
 		Volume:   0,
 		Silent:   false,
 	}
-	done := make(chan bool)
-
 	player := &AudioPlayer{
-		songFinished: songFinished,
 		playlistMode: true,
-		done:         done,
 
 		reader:   reader,
 		ctrl:     ctrl,
@@ -86,10 +81,7 @@ initialize:
 		format:   queue.Tracks[queue.CurrentTrack].Format,
 	}
 
-	speaker.Play(beep.Seq(volume, beep.Callback(func() {
-		player.songFinished = true
-		player.done <- true
-	})))
+	player.playToCompletion()
 
 	err := player.AudioControls()
 	if err != nil {

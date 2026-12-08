@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/gopxl/beep"
@@ -15,9 +16,8 @@ import (
 
 // To unify the control system for multi and single track players
 type AudioPlayer struct {
-	songFinished bool
+	songFinished atomic.Bool
 	playlistMode bool
-	done         chan bool
 
 	reader   *bufio.Reader
 	ctrl     *beep.Ctrl
@@ -28,24 +28,20 @@ type AudioPlayer struct {
 }
 
 func (p *AudioPlayer) AudioControls() error {
-	var currentTrack int
-
-	if p.playlistMode {
-		currentTrack = p.queue.CurrentTrack
-	}
-
 player:
 	for {
-		if p.playlistMode {
-			if currentTrack != p.queue.CurrentTrack {
-				p.streamer = p.queue.CurrentStream()
-				currentTrack = p.queue.CurrentTrack
-			}
-		}
-
 		commands, err := player.GetInput(p.reader, "> ")
 		if err != nil {
 			return err
+		}
+
+		if p.playlistMode {
+			speaker.Lock()
+			if currentTrack := p.queue.CurrentTrack; currentTrack >= 0 && currentTrack < len(p.queue.Tracks) {
+				p.streamer = p.queue.CurrentStream()
+				p.format = p.queue.Tracks[currentTrack].Format
+			}
+			speaker.Unlock()
 		}
 
 		if len(commands) < 1 {
@@ -56,36 +52,25 @@ player:
 				break player
 
 			case "replay", "rp":
-				select {
-				case <-p.done:
-					p.songFinished = false
-					p.done = make(chan bool)
+				if p.songFinished.Load() {
 					speaker.Lock()
 
 					if p.playlistMode {
 						p.queue.Reset()
+						p.streamer = p.queue.CurrentStream()
+						p.format = p.queue.Tracks[p.queue.CurrentTrack].Format
 					} else {
-						p.ctrl = &beep.Ctrl{Streamer: p.streamer, Paused: false}
-						p.volume = &effects.Volume{
-							Streamer: p.ctrl,
-							Base:     2,
-							Volume:   0,
-							Silent:   false,
-						}
-
 						err := p.streamer.Seek(0)
 						if err != nil {
+							speaker.Unlock()
 							return err
 						}
 					}
+					p.songFinished.Store(false)
 					speaker.Unlock()
 
-					speaker.Play(beep.Seq(p.volume, beep.Callback(func() {
-						p.songFinished = true
-						p.done <- true
-					})))
-
-				default:
+					p.playToCompletion()
+				} else {
 					if p.playlistMode {
 						fmt.Println("> xgem: The playlist is still playing")
 					} else {
@@ -124,7 +109,7 @@ player:
 > previous, p  -  returns to the last song in the playlist`)
 
 			case "forward", "f":
-				if p.songFinished {
+				if p.songFinished.Load() {
 					fmt.Println("> xgem: The song is finished! Try \"replay\" or \"rp\" to be abe to forward the song again.")
 				} else {
 					err := jumpDuration(p.streamer, p.format.SampleRate, 5)
@@ -134,7 +119,7 @@ player:
 				}
 
 			case "rewind", "rw":
-				if p.songFinished {
+				if p.songFinished.Load() {
 					fmt.Println("> xgem: The song is finished! Try \"replay\" or \"rp\" to be able to rewind the song again.")
 				} else {
 					err := jumpDuration(p.streamer, p.format.SampleRate, -5)
@@ -145,10 +130,22 @@ player:
 
 			case "skip", "s":
 				if p.playlistMode {
+					speaker.Lock()
+					currentTrack := p.queue.CurrentTrack
 					if currentTrack < len(p.queue.Tracks)-1 {
-						fmt.Printf("> xgem: skipping to %s from %s\n", p.queue.Tracks[currentTrack+1].Title, p.queue.Tracks[currentTrack].Title)
-						p.queue.JumpToTrack(currentTrack + 1)
+						nextTrack := currentTrack + 1
+						err := p.queue.JumpToTrack(nextTrack)
+						if err != nil {
+							speaker.Unlock()
+							return err
+						}
+						fromTitle := p.queue.Tracks[currentTrack].Title
+						p.streamer = p.queue.CurrentStream()
+						p.format = p.queue.Tracks[nextTrack].Format
+						speaker.Unlock()
+						fmt.Printf("> xgem: skipping to %s from %s\n", p.queue.Tracks[nextTrack].Title, fromTitle)
 					} else {
+						speaker.Unlock()
 						fmt.Println("> xgem: No tracks left to skip.")
 					}
 				} else {
@@ -157,10 +154,35 @@ player:
 
 			case "previous", "p":
 				if p.playlistMode {
-					if currentTrack > 0 {
-						fmt.Printf("> xgem: returning to %s from %s\n", p.queue.Tracks[currentTrack-1].Title, p.queue.Tracks[currentTrack].Title)
-						p.queue.JumpToTrack(currentTrack - 1)
+					speaker.Lock()
+					currentTrack := p.queue.CurrentTrack
+					targetTrack := currentTrack - 1
+					restartPlayback := p.songFinished.Load()
+					if currentTrack >= len(p.queue.Tracks) {
+						targetTrack = len(p.queue.Tracks) - 1
+					}
+
+					if targetTrack >= 0 {
+						fromTitle := "end of playlist"
+						if currentTrack < len(p.queue.Tracks) {
+							fromTitle = p.queue.Tracks[currentTrack].Title
+						}
+						err := p.queue.JumpToTrack(targetTrack)
+						if err != nil {
+							speaker.Unlock()
+							return err
+						}
+						toTitle := p.queue.Tracks[targetTrack].Title
+						p.songFinished.Store(false)
+						p.streamer = p.queue.CurrentStream()
+						p.format = p.queue.Tracks[targetTrack].Format
+						speaker.Unlock()
+						fmt.Printf("> xgem: returning to %s from %s\n", toTitle, fromTitle)
+						if restartPlayback {
+							p.playToCompletion()
+						}
 					} else {
+						speaker.Unlock()
 						fmt.Println("> xgem: No tracks left to go back to.")
 					}
 				} else {
@@ -168,7 +190,7 @@ player:
 				}
 
 			case "increase", "iv":
-				if p.songFinished {
+				if p.songFinished.Load() {
 					fmt.Println("> xgem: The song is finished! Try \"replay\" or \"rp\" to be able to increase volume again.")
 				} else {
 					if p.volume.Volume >= 3 {
@@ -181,7 +203,7 @@ player:
 				}
 
 			case "decrease", "dv":
-				if p.songFinished {
+				if p.songFinished.Load() {
 					fmt.Println("> xgem: The song is finished! Try \"replay\" or \"rp\" to be able to decrease volume again.")
 				} else {
 					if p.volume.Volume <= -3 {
@@ -193,7 +215,7 @@ player:
 				}
 
 			case "mute", "m":
-				if p.songFinished {
+				if p.songFinished.Load() {
 					fmt.Println("> xgem: The song is finished! Try \"replay\" or \"rp\" to be able to mute the volume again.")
 				} else {
 					if !p.volume.Silent {
@@ -210,6 +232,12 @@ player:
 	}
 
 	return nil
+}
+
+func (p *AudioPlayer) playToCompletion() {
+	speaker.Play(beep.Seq(p.volume, beep.Callback(func() {
+		p.songFinished.Store(true)
+	})))
 }
 
 // helper function for jumping audio

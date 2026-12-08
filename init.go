@@ -137,7 +137,7 @@ video.addEventListener("ended", () => {
 	for file, path := range frontEndFiles {
 		err := os.WriteFile(path, []byte(file), 0644)
 		if err != nil {
-			return fmt.Errorf("Couldn't build %s \n err: %v", path, err)
+			return fmt.Errorf("Couldn't build %s \n err: %w", path, err)
 		}
 	}
 
