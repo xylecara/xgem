@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 
 	"github.com/xylecara/xgem/audio"
-	"github.com/xylecara/xgem/player"
+	playerAudio "github.com/xylecara/xgem/player/audio"
 
 	"github.com/gopxl/beep"
 )
@@ -23,7 +23,7 @@ func main() {
 
 	switch os.Args[1] {
 	case "playlist":
-		err := player.MultiTrackAudioPlayer(streamer, format)
+		err := playerAudio.MultiTrackAudioPlayer(streamer, format)
 		if err != nil {
 			log.Fatal(err)
 		}
@@ -34,10 +34,9 @@ func main() {
 			log.Fatal(err)
 		}
 
-
 	default:
 		if filepath.Ext(os.Args[1]) == "" {
-			err := player.FolderAudioPlayer(streamer, format)
+			err := playerAudio.FolderAudioPlayer(streamer, format)
 			if err != nil {
 				log.Fatal(err)
 			}
@@ -59,7 +58,7 @@ func main() {
 			}
 			defer streamer.Close()
 
-			err = player.SingleTrackAudioPlayer(streamer, format)
+			err = playerAudio.SingleTrackAudioPlayer(streamer, format)
 			if err != nil {
 				log.Fatal(err)
 			}

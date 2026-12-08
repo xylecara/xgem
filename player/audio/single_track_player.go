@@ -1,4 +1,4 @@
-package player
+package audio
 
 import (
 	"bufio"
@@ -21,9 +21,9 @@ func SingleTrackAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) 
 	ctrl := &beep.Ctrl{Streamer: streamer, Paused: false}
 	volume := &effects.Volume{
 		Streamer: ctrl,
-		Base: 2,
-		Volume: 0,
-		Silent: false,
+		Base:     2,
+		Volume:   0,
+		Silent:   false,
 	}
 
 	done := make(chan bool)
@@ -35,9 +35,9 @@ func SingleTrackAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) 
 
 		reader:   reader,
 		ctrl:     ctrl,
-		volume: volume,
+		volume:   volume,
 		streamer: streamer,
-		queue: nil,
+		queue:    nil,
 		format:   format,
 	}
 

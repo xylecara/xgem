@@ -1,17 +1,18 @@
-package player
+package audio
 
 import (
 	"bufio"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
-	"fmt"
 
 	"github.com/gopxl/beep"
-	"github.com/gopxl/beep/speaker"
 	"github.com/gopxl/beep/effects"
+	"github.com/gopxl/beep/speaker"
 	"github.com/xylecara/xgem/audio"
+	"github.com/xylecara/xgem/extensions"
 )
 
 func FolderAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) error {
@@ -22,14 +23,14 @@ func FolderAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) error
 
 	speaker.Init(targetSampleRate, targetSampleRate.N(time.Second/10))
 
-	audioFiles, err := audio.DirectoryReader(os.Args[1])
+	audioFiles, err := extensions.DirectoryReader(os.Args[1])
 	if err != nil {
 		return err
 	}
 
 	for _, audioFile := range audioFiles {
 		fileName := filepath.Base(audioFile)
-		
+
 		songFile, err := os.Open(audioFile)
 		if err != nil {
 			return err
@@ -48,8 +49,8 @@ func FolderAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) error
 		queue.Add(
 			audio.Track{
 				Streamer: resampled,
-				Format: beep.Format{SampleRate: targetSampleRate, NumChannels: format.NumChannels, Precision: format.Precision},
-				Title: title,
+				Format:   beep.Format{SampleRate: targetSampleRate, NumChannels: format.NumChannels, Precision: format.Precision},
+				Title:    title,
 			},
 		)
 		speaker.Unlock()
@@ -60,12 +61,12 @@ func FolderAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) error
 	ctrl := &beep.Ctrl{Streamer: queue, Paused: false}
 	volume := &effects.Volume{
 		Streamer: ctrl,
-		Base: 2,
-		Volume: 0,
-		Silent: false,
+		Base:     2,
+		Volume:   0,
+		Silent:   false,
 	}
 	done := make(chan bool)
-	
+
 	player := &AudioPlayer{
 		songFinished: songFinished,
 		playlistMode: true,
@@ -73,7 +74,7 @@ func FolderAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) error
 
 		reader:   reader,
 		ctrl:     ctrl,
-		volume: volume,
+		volume:   volume,
 		streamer: queue.Tracks[queue.CurrentTrack].Streamer,
 		queue:    queue,
 		format:   queue.Tracks[queue.CurrentTrack].Format,

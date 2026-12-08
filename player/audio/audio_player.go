@@ -1,4 +1,4 @@
-package player
+package audio
 
 import (
 	"bufio"
@@ -10,6 +10,7 @@ import (
 	"github.com/gopxl/beep/effects"
 	"github.com/gopxl/beep/speaker"
 	"github.com/xylecara/xgem/audio"
+	"github.com/xylecara/xgem/player"
 )
 
 // To unify the control system for multi and single track players
@@ -20,7 +21,7 @@ type AudioPlayer struct {
 
 	reader   *bufio.Reader
 	ctrl     *beep.Ctrl
-	volume 	 *effects.Volume
+	volume   *effects.Volume
 	queue    *audio.Queue
 	streamer beep.StreamSeekCloser
 	format   beep.Format
@@ -42,7 +43,7 @@ player:
 			}
 		}
 
-		commands, err := GetInput(p.reader, "> ")
+		commands, err := player.GetInput(p.reader, "> ")
 		if err != nil {
 			return err
 		}
@@ -66,11 +67,11 @@ player:
 					} else {
 						p.ctrl = &beep.Ctrl{Streamer: p.streamer, Paused: false}
 						p.volume = &effects.Volume{
-						Streamer: p.ctrl,
-						Base: 2,
-						Volume: 0,
-						Silent: false,
-					}
+							Streamer: p.ctrl,
+							Base:     2,
+							Volume:   0,
+							Silent:   false,
+						}
 
 						err := p.streamer.Seek(0)
 						if err != nil {

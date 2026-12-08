@@ -1,4 +1,4 @@
-package player
+package audio
 
 import (
 	"bufio"
@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/gopxl/beep"
-	"github.com/gopxl/beep/speaker"
 	"github.com/gopxl/beep/effects"
+	"github.com/gopxl/beep/speaker"
 	"github.com/xylecara/xgem/audio"
 )
 
@@ -67,12 +67,12 @@ initialize:
 	ctrl := &beep.Ctrl{Streamer: queue, Paused: false}
 	volume := &effects.Volume{
 		Streamer: ctrl,
-		Base: 2,
-		Volume: 0,
-		Silent: false,
+		Base:     2,
+		Volume:   0,
+		Silent:   false,
 	}
 	done := make(chan bool)
-	
+
 	player := &AudioPlayer{
 		songFinished: songFinished,
 		playlistMode: true,
@@ -80,7 +80,7 @@ initialize:
 
 		reader:   reader,
 		ctrl:     ctrl,
-		volume: volume,
+		volume:   volume,
 		streamer: queue.Tracks[queue.CurrentTrack].Streamer,
 		queue:    queue,
 		format:   queue.Tracks[queue.CurrentTrack].Format,
