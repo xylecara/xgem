@@ -34,8 +34,9 @@ func FolderAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) error
 		if err != nil {
 			return err
 		}
+		defer songFile.Close()
 
-		streamer, format, err := audio.MultiTrackDecoder(songFile, fileName)
+		streamer, format, err := audio.Decoder(songFile, fileName)
 		if err != nil {
 			return err
 		}

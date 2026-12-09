@@ -38,8 +38,9 @@ initialize:
 			if err != nil {
 				return err
 			}
+			defer songFile.Close()
 
-			streamer, format, err := audio.MultiTrackDecoder(songFile, input)
+			streamer, format, err := audio.Decoder(songFile, input)
 			if err != nil {
 				return err
 			}

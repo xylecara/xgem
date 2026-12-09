@@ -12,7 +12,7 @@ import (
 	"github.com/gopxl/beep/wav"
 )
 
-var ErrNotSupported = errors.New("audioutil: audio extension is not supported")
+var ErrNotSupported = errors.New("xgem: audio extension is not supported")
 
 func FormatDecoder(ext string, soundFile *os.File) (beep.StreamSeekCloser, beep.Format, error) {
 	var streamer beep.StreamSeekCloser
@@ -43,6 +43,10 @@ func FormatDecoder(ext string, soundFile *os.File) (beep.StreamSeekCloser, beep.
 		if err != nil {
 			return nil, beep.Format{}, err
 		}
+
+	case ".mp4", ".webm":
+		// Video stuff go here
+		return nil, beep.Format{}, nil
 
 	default:
 		return nil, beep.Format{}, ErrNotSupported
