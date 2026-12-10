@@ -83,6 +83,7 @@ func main() {
 				defer stop()
 
 				server := &video.Server{}
+				server.SetVideoFile(path)
 
 				serverDone := make(chan error, 1)
 				go func() {
@@ -100,7 +101,7 @@ func main() {
 					Stop:   stop,
 				}
 
-				err := player.VideoControls()
+				err = player.VideoControls()
 				if err != nil {
 					log.Fatal(err)
 				}

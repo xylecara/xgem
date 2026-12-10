@@ -19,7 +19,7 @@ func initialize() error {
 
     <body>
         <video controls>
-            <source id="videoSource" src="http://localhost:8080/stream/" type="video/mp4">
+            <source id="videoSource" src="http://localhost:4321/stream/" type="video/mp4">
             Your web browser does not support video playing
         </video>
 
@@ -48,7 +48,7 @@ video {
 	script := `const source = document.getElementById("videoSource");
 const activeVideo = document.querySelector("video");
 
-source.src = ` + bt + `http://localhost:8080/stream?t=${Date.now()}` + bt + `;
+source.src = ` + bt + `http://localhost:4321/stream?t=${Date.now()}` + bt + `;
 activeVideo.load();
 
 const handlers = {
@@ -73,14 +73,14 @@ const handlers = {
     },
 
     rl: () => {
-        source.src = ` + bt + `http://localhost:8080/stream?t=${Date.now()}` + bt + `;
+        source.src = ` + bt + `http://localhost:4321/stream?t=${Date.now()}` + bt + `;
         activeVideo.load();
         activeVideo.play().catch(() => {});
     },
 }
 
 function connectEvents() {
-    const events = new EventSource("http://localhost:8080/command/");
+    const events = new EventSource("http://localhost:4321/command/");
 
     events.onmessage = (e) => {
         try {
@@ -102,7 +102,7 @@ connectEvents();
 	videoEndChecker := `const video = document.querySelector("video")
 
 video.addEventListener("ended", () => {
-    fetch("http://localhost:8080/videoFinished",
+    fetch("http://localhost:4321/videoFinished",
         {
         method: "POST",
         headers: {"Content-Type": "appliication/json"},
