@@ -2,5 +2,7 @@
 *.mp3
 *.ogg
 *.flac
+*.mp4
+*.webm
 
 /test-playlist

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"fmt"
 	"log"
@@ -11,7 +12,8 @@ import (
 	"syscall"
 
 	"github.com/xylecara/xgem/audio"
-	playerAudio "github.com/xylecara/xgem/player/audio"
+	audioPlayer "github.com/xylecara/xgem/player/audio"
+	videoPlayer "github.com/xylecara/xgem/player/video"
 	"github.com/xylecara/xgem/video"
 
 	"github.com/gopxl/beep"
@@ -30,7 +32,7 @@ func main() {
 
 	switch os.Args[1] {
 	case "playlist":
-		err := playerAudio.MultiTrackAudioPlayer(streamer, format)
+		err := audioPlayer.MultiTrackAudioPlayer(streamer, format)
 		if err != nil {
 			log.Fatal(err)
 		}
@@ -43,7 +45,7 @@ func main() {
 
 	default:
 		if ext == "" {
-			err := playerAudio.FolderAudioPlayer(streamer, format)
+			err := audioPlayer.FolderAudioPlayer(streamer, format)
 			if err != nil {
 				log.Fatal(err)
 			}
@@ -69,38 +71,41 @@ func main() {
 				}
 				defer streamer.Close()
 
-				err = playerAudio.SingleTrackAudioPlayer(streamer, format)
+				err = audioPlayer.SingleTrackAudioPlayer(streamer, format)
 				if err != nil {
 					log.Fatal(err)
 				}
 
 			case ".mp4", ".webm":
+				commandChan := make(chan string)
 				// Contexts for graceful server shutdowns
 				ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 				defer stop()
 
-				server := &video.Server{
-					Placeholder: "Server started at a random port",
-				}
+				server := &video.Server{}
 
 				serverDone := make(chan error, 1)
 				go func() {
 					serverDone <- server.StartServer(ctx)
 				}()
 
-				var test string
-				for {
-					fmt.Print("> ")
-					fmt.Scan(&test)
+				reader := bufio.NewReader(os.Stdin)
 
-					if test == "exit" {
-						fmt.Println("Goodbye!")
-						stop()
-						break
-					}
+				player := videoPlayer.VideoPlayer{
+					CommandChan:  commandChan,
+					PlaylistMode: false,
+
+					Reader: reader,
+					Server: server,
+					Stop:   stop,
 				}
 
-				if err := <-serverDone ; err != nil {
+				err := player.VideoControls()
+				if err != nil {
+					log.Fatal(err)
+				}
+
+				if err := <-serverDone; err != nil {
 					slog.Error("server exited with error", "err", err)
 				}
 			}

@@ -3,7 +3,6 @@ package video
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -12,8 +11,7 @@ import (
 )
 
 type Server struct {
-	Placeholder string
-	HttpServer  *http.Server
+	HttpServer *http.Server
 }
 
 func (s *Server) shutdownServer() error {
@@ -32,14 +30,12 @@ func (s *Server) shutdownServer() error {
 }
 
 func (s *Server) StartServer(ctx context.Context) error {
-	fmt.Println(s.Placeholder)
-
 	mux := http.NewServeMux()
 
 	s.HttpServer = &http.Server{
-		Addr: ":4321",
+		Addr:    ":4321",
 		Handler: mux,
-	} 
+	}
 
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -54,10 +50,10 @@ func (s *Server) StartServer(ctx context.Context) error {
 
 	go func() {
 		err = s.HttpServer.ListenAndServe()
-		if err != nil && !errors.Is(err, http.ErrServerClosed){
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
 			slog.Error("HTTP server error", "err", err)
 			os.Exit(1)
-		}	
+		}
 	}()
 
 	<-ctx.Done()
