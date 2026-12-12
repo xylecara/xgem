@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	"github.com/xylecara/xgem/player"
@@ -12,6 +13,7 @@ import (
 
 type VideoPlayer struct {
 	CommandChan  chan string
+	WorkDir      string
 	PlaylistMode bool
 
 	Reader *bufio.Reader
@@ -35,6 +37,22 @@ player:
 				fmt.Println("> Exiting...")
 				p.Stop()
 				break player
+
+			case "change", "c":
+				fmt.Println("> xgem: type in a video to change the current one")
+				for {
+					command, err = player.GetInput(p.Reader, "> change: ")
+					if err != nil {
+						return err
+					}
+					if len(command) < 1 {
+						fmt.Println("> xgem: Empty commnd! Type in an actual video file(.mp4 or .webm).")
+					} else {
+						p.Server.SetVideoFile(filepath.Join(p.WorkDir, command[0]))
+						fmt.Println("> xgem: Video successfully changed!")
+						break
+					}
+				}
 
 			default:
 				fmt.Println("> xgem: Unknown command")

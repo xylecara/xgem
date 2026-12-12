@@ -50,12 +50,12 @@ func main() {
 				log.Fatal(err)
 			}
 		} else {
-			dir, err := os.Getwd()
+			WorkDir, err := os.Getwd()
 			if err != nil {
 				log.Fatal(err)
 			}
 
-			path := filepath.Join(dir, os.Args[1])
+			path := filepath.Join(WorkDir, os.Args[1])
 
 			switch ext {
 			case ".wav", ".mp3", ".ogg", ".flac":
@@ -94,6 +94,7 @@ func main() {
 
 				player := videoPlayer.VideoPlayer{
 					CommandChan:  commandChan,
+					WorkDir:      WorkDir,
 					PlaylistMode: false,
 
 					Reader: reader,
