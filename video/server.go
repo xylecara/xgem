@@ -2,7 +2,10 @@ package video
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
+	"log"
 	"log/slog"
 	"net/http"
 	"os"
@@ -12,14 +15,19 @@ import (
 )
 
 type Server struct {
-	HttpServer *http.Server
+	CommandChan chan string
+	HttpServer  *http.Server
 
 	videoFile string
 	videoMu   sync.RWMutex
 }
 
-// Handle functions
+// Extra json structs for moving values between the backend and the front end
+type CommandEvent struct {
+	Command string `json:"command"`
+}
 
+// Handle functions
 func (s *Server) streamVideo(w http.ResponseWriter, r *http.Request) {
 	path := s.GetVideoFile()
 	if path == "" {
@@ -30,6 +38,44 @@ func (s *Server) streamVideo(w http.ResponseWriter, r *http.Request) {
 	http.ServeFile(w, r, path)
 }
 
+func (s *Server) commandHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+
+	rc := http.NewResponseController(w)
+	for {
+		select {
+		case <-r.Context().Done():
+			return
+
+		case command, ok := <-s.CommandChan:
+			if !ok {
+				fmt.Println("channel closed")
+				return
+			}
+
+			payload, err := json.Marshal(CommandEvent{Command: command})
+			if err != nil {
+				log.Println("marshal error: ", err)
+				return
+			}
+
+			_, err = fmt.Fprintf(w, "data: %s\n\n", payload)
+			if err != nil {
+				return
+			}
+
+			err = rc.Flush()
+			if err != nil {
+				return
+			}
+		}
+	}
+}
+
+// Entrypoint for all server things, start this up first before all the other functions in this file
 func (s *Server) StartServer(ctx context.Context) error {
 	mux := http.NewServeMux()
 
@@ -49,6 +95,7 @@ func (s *Server) StartServer(ctx context.Context) error {
 
 	mux.Handle("/", fileServer)
 	mux.HandleFunc("/stream/", s.streamVideo)
+	mux.HandleFunc("/command/", s.commandHandler)
 
 	go func() {
 		err = s.HttpServer.ListenAndServe()

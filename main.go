@@ -82,7 +82,9 @@ func main() {
 				ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 				defer stop()
 
-				server := &video.Server{}
+				server := &video.Server{
+					CommandChan: commandChan,
+				}
 				server.SetVideoFile(path)
 
 				serverDone := make(chan error, 1)

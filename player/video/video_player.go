@@ -54,6 +54,9 @@ player:
 					}
 				}
 
+			case "rl", "pl", "ps", "f", "rw":
+				p.CommandChan <- command[0]
+
 			default:
 				fmt.Println("> xgem: Unknown command")
 			}
