@@ -54,6 +54,34 @@ player:
 					}
 				}
 
+			case "next", "n":
+				if !p.PlaylistMode {
+					fmt.Println("> xgem: Feature exclusive to playlist mode.")
+					continue player
+				}
+
+				if p.Server.CurrentIdx < len(p.Server.VideoFiles)-1 {
+					p.Server.CurrentIdx++
+					p.Server.SetVideoFile(filepath.Join(p.WorkDir, p.Server.VideoFiles[p.Server.CurrentIdx]))
+					p.CommandChan <- "rl"
+				} else {
+					fmt.Println("> xgem: No more videos left to go next.")
+				}
+
+			case "previous", "p":
+				if !p.PlaylistMode {
+					fmt.Println("> xgem: Feature exclusive to playlist mode.")
+					continue player
+				}
+
+				if p.Server.CurrentIdx > 0 {
+					p.Server.CurrentIdx--
+					p.Server.SetVideoFile(filepath.Join(p.WorkDir, p.Server.VideoFiles[p.Server.CurrentIdx]))
+					p.CommandChan <- "rl"
+				} else {
+					fmt.Println("> xgem: No more videos left to go next.")
+				}
+
 			case "rl", "pl", "ps", "f", "rw":
 				p.CommandChan <- command[0]
 

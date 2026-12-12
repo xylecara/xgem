@@ -29,12 +29,59 @@ func main() {
 	}
 
 	ext := filepath.Ext(os.Args[1])
+	WorkDir, err := os.Getwd()
+	if err != nil {
+		log.Fatal(err)
+	}
+	mediaPath := filepath.Join(WorkDir, os.Args[1])
 
 	switch os.Args[1] {
-	case "playlist":
+	case "playlist-audio":
 		err := audioPlayer.MultiTrackAudioPlayer(streamer, format)
 		if err != nil {
 			log.Fatal(err)
+		}
+
+	case "playlist-video":
+		commandChan := make(chan string)
+		// Contexts for graceful server shutdowns
+		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+		defer stop()
+
+		server := &video.Server{
+			CommandChan: commandChan,
+		}
+
+		reader := bufio.NewReader(os.Stdin)
+
+		player := &videoPlayer.VideoPlayer{
+			CommandChan:  commandChan,
+			WorkDir:      WorkDir,
+			PlaylistMode: true,
+
+			Reader: reader,
+			Server: server,
+			Stop:   stop,
+		}
+		mediaPath, err = videoPlayer.VideoPlaylist(WorkDir, player.Reader, server)
+		if err != nil {
+			log.Fatal(err)
+		}
+
+		server.SetVideoFile(mediaPath)
+
+		serverDone := make(chan error, 1)
+		go func() {
+			serverDone <- server.StartServer(ctx)
+		}()
+
+		err = player.VideoControls()
+		if err != nil {
+			log.Fatal(err)
+		}
+
+		if err := <-serverDone; err != nil {
+			slog.Error("server exited with error", "err", err)
 		}
 
 	case "init":
@@ -50,16 +97,9 @@ func main() {
 				log.Fatal(err)
 			}
 		} else {
-			WorkDir, err := os.Getwd()
-			if err != nil {
-				log.Fatal(err)
-			}
-
-			path := filepath.Join(WorkDir, os.Args[1])
-
 			switch ext {
 			case ".wav", ".mp3", ".ogg", ".flac":
-				soundFile, err := os.Open(path)
+				soundFile, err := os.Open(mediaPath)
 				if err != nil {
 					log.Fatal(err)
 				}
@@ -85,7 +125,7 @@ func main() {
 				server := &video.Server{
 					CommandChan: commandChan,
 				}
-				server.SetVideoFile(path)
+				server.SetVideoFile(mediaPath)
 
 				serverDone := make(chan error, 1)
 				go func() {
@@ -94,7 +134,7 @@ func main() {
 
 				reader := bufio.NewReader(os.Stdin)
 
-				player := videoPlayer.VideoPlayer{
+				player := &videoPlayer.VideoPlayer{
 					CommandChan:  commandChan,
 					WorkDir:      WorkDir,
 					PlaylistMode: false,

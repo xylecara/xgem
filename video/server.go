@@ -16,6 +16,8 @@ import (
 
 type Server struct {
 	CommandChan chan string
+	VideoFiles []string
+	CurrentIdx int
 	HttpServer  *http.Server
 
 	videoFile string
