@@ -15,10 +15,12 @@ import (
 )
 
 type Server struct {
-	CommandChan chan string
-	VideoFiles []string
-	CurrentIdx int
-	HttpServer  *http.Server
+	CommandChan  chan string
+	VideoFiles   []string
+	CurrentIdx   int
+	PlaylistMode bool
+	Autoplay     bool
+	HttpServer   *http.Server
 
 	videoFile string
 	videoMu   sync.RWMutex
@@ -27,6 +29,10 @@ type Server struct {
 // Extra json structs for moving values between the backend and the front end
 type CommandEvent struct {
 	Command string `json:"command"`
+}
+
+type VideoEvent struct {
+	IsFinished bool `json:"isFinished"`
 }
 
 // Handle functions
@@ -77,6 +83,42 @@ func (s *Server) commandHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func (s *Server) videoFinished(w http.ResponseWriter, r *http.Request) {
+	if !s.PlaylistMode || !s.Autoplay {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	defer r.Body.Close()
+
+	var video VideoEvent
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+
+	if err := decoder.Decode(&video); err != nil {
+		http.Error(w, "invalid JSON: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if !video.IsFinished {
+		http.Error(w, "missing key", http.StatusBadRequest)
+		return
+	}
+
+	if s.CurrentIdx < len(s.VideoFiles)-1 {
+		s.CurrentIdx++
+		s.SetVideoFile(s.VideoFiles[s.CurrentIdx])
+		s.CommandChan <- "rl"
+	}
+
+	w.WriteHeader(http.StatusOK)
+}
+
 // Entrypoint for all server things, start this up first before all the other functions in this file
 func (s *Server) StartServer(ctx context.Context) error {
 	mux := http.NewServeMux()
@@ -98,6 +140,7 @@ func (s *Server) StartServer(ctx context.Context) error {
 	mux.Handle("/", fileServer)
 	mux.HandleFunc("/stream/", s.streamVideo)
 	mux.HandleFunc("/command/", s.commandHandler)
+	mux.HandleFunc("/videoFinished/", s.videoFinished)
 
 	go func() {
 		err = s.HttpServer.ListenAndServe()

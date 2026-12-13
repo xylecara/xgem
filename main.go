@@ -50,6 +50,7 @@ func main() {
 
 		server := &video.Server{
 			CommandChan: commandChan,
+			PlaylistMode: true,
 		}
 
 		reader := bufio.NewReader(os.Stdin)
@@ -124,6 +125,8 @@ func main() {
 
 				server := &video.Server{
 					CommandChan: commandChan,
+					Autoplay: false,
+					PlaylistMode: false,
 				}
 				server.SetVideoFile(mediaPath)
 

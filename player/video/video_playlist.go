@@ -31,23 +31,34 @@ func VideoPlaylist(workDir string, reader *bufio.Reader, server *video.Server) (
 	}
 
 	fmt.Println("Initializing playlist mode, type in a vide file to play")
+playlist:
 	for {
 		input, err := player.GetInput(reader, "> ")
 		if err != nil {
 			return "", err
 		}
 
-		if strings.ToLower(input[0]) == "done" {
-			break
+		switch strings.ToLower(input[0]) {
+		case "done", "d":
+			break playlist
+
+		case "autoplay", "ap":
+			if !server.Autoplay {
+				server.Autoplay = true
+			} else {
+				server.Autoplay = false
+			}
+
+			continue
 		}
 
 		_, exists := available[input[0]]
 		if !exists {
-			fmt.Printf("> %s is not a video file and", input[0])
+			fmt.Printf("> %s is not a video file", input[0])
 			continue
 		}
 
-		server.VideoFiles = append(server.VideoFiles, input[0])
+		server.VideoFiles = append(server.VideoFiles, filepath.Join(workDir, input[0]))
 	}
 	fmt.Println("All done! Starting video player...")
 	server.CurrentIdx = 0

@@ -62,7 +62,7 @@ player:
 
 				if p.Server.CurrentIdx < len(p.Server.VideoFiles)-1 {
 					p.Server.CurrentIdx++
-					p.Server.SetVideoFile(filepath.Join(p.WorkDir, p.Server.VideoFiles[p.Server.CurrentIdx]))
+					p.Server.SetVideoFile(p.Server.VideoFiles[p.Server.CurrentIdx])
 					p.CommandChan <- "rl"
 				} else {
 					fmt.Println("> xgem: No more videos left to go next.")
