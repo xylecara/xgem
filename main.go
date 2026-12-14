@@ -49,8 +49,13 @@ func main() {
 		defer stop()
 
 		server := &video.Server{
-			CommandChan: commandChan,
+			CommandChan:  commandChan,
 			PlaylistMode: true,
+		}
+
+		browser, tempDir, err := video.OpenBrowser()
+		if err != nil {
+			log.Fatal(err)
 		}
 
 		reader := bufio.NewReader(os.Stdin)
@@ -60,10 +65,13 @@ func main() {
 			WorkDir:      WorkDir,
 			PlaylistMode: true,
 
-			Reader: reader,
-			Server: server,
-			Stop:   stop,
+			Reader:  reader,
+			Server:  server,
+			Stop:    stop,
+			Browser: browser,
+			TempDir: tempDir,
 		}
+
 		mediaPath, err = videoPlayer.VideoPlaylist(WorkDir, player.Reader, server)
 		if err != nil {
 			log.Fatal(err)
@@ -124,8 +132,8 @@ func main() {
 				defer stop()
 
 				server := &video.Server{
-					CommandChan: commandChan,
-					Autoplay: false,
+					CommandChan:  commandChan,
+					Autoplay:     false,
 					PlaylistMode: false,
 				}
 				server.SetVideoFile(mediaPath)
@@ -135,6 +143,11 @@ func main() {
 					serverDone <- server.StartServer(ctx)
 				}()
 
+				browser, tempDir, err := video.OpenBrowser()
+				if err != nil {
+					log.Fatal(err)
+				}
+
 				reader := bufio.NewReader(os.Stdin)
 
 				player := &videoPlayer.VideoPlayer{
@@ -142,9 +155,11 @@ func main() {
 					WorkDir:      WorkDir,
 					PlaylistMode: false,
 
-					Reader: reader,
-					Server: server,
-					Stop:   stop,
+					Reader:  reader,
+					Server:  server,
+					Stop:    stop,
+					Browser: browser,
+					TempDir: tempDir,
 				}
 
 				err = player.VideoControls()

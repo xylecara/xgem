@@ -4,6 +4,8 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
@@ -14,11 +16,13 @@ import (
 type VideoPlayer struct {
 	CommandChan  chan string
 	WorkDir      string
+	TempDir	     string
 	PlaylistMode bool
 
-	Reader *bufio.Reader
-	Server *video.Server
-	Stop   context.CancelFunc
+	Reader  *bufio.Reader
+	Server  *video.Server
+	Stop    context.CancelFunc
+	Browser *exec.Cmd
 }
 
 func (p *VideoPlayer) VideoControls() error {
@@ -35,6 +39,8 @@ player:
 			switch strings.ToLower(command[0]) {
 			case "exit", "e":
 				fmt.Println("> Exiting...")
+				p.Browser.Process.Kill()
+				os.RemoveAll(p.TempDir)
 				p.Stop()
 				break player
 
