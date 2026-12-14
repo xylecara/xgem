@@ -4,12 +4,18 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 )
 
 func OpenBrowser() (*exec.Cmd, string, error) {
 	profileDir, err := os.MkdirTemp("", "browser-*")
 	if err != nil {
+		return nil, "", err
+	}
+
+	prefs := `user_pref("media.autoplay.default", 0);` + "\n"
+	if err := os.WriteFile(filepath.Join(profileDir, "user.js"), []byte(prefs), 0600); err != nil {
 		return nil, "", err
 	}
 
