@@ -53,11 +53,6 @@ func main() {
 			PlaylistMode: true,
 		}
 
-		browser, tempDir, err := video.OpenBrowser()
-		if err != nil {
-			log.Fatal(err)
-		}
-
 		reader := bufio.NewReader(os.Stdin)
 
 		player := &videoPlayer.VideoPlayer{
@@ -68,8 +63,6 @@ func main() {
 			Reader:  reader,
 			Server:  server,
 			Stop:    stop,
-			Browser: browser,
-			TempDir: tempDir,
 		}
 
 		mediaPath, err = videoPlayer.VideoPlaylist(WorkDir, player.Reader, server)
@@ -78,6 +71,18 @@ func main() {
 		}
 
 		server.SetVideoFile(mediaPath)
+
+		bConfig := &video.BrowserConfig{
+			Browser: "firefox",
+		}
+
+		browser, tempDir, err := bConfig.OpenBrowser() 
+		if err != nil {
+			log.Fatal(err)
+		}
+
+		player.Browser = browser
+	 	player.TempDir = tempDir
 
 		serverDone := make(chan error, 1)
 		go func() {
@@ -143,7 +148,11 @@ func main() {
 					serverDone <- server.StartServer(ctx)
 				}()
 
-				browser, tempDir, err := video.OpenBrowser()
+				bConfig := &video.BrowserConfig{
+					Browser: "firefox",
+				}
+		
+				browser, tempDir, err := bConfig.OpenBrowser() 
 				if err != nil {
 					log.Fatal(err)
 				}
