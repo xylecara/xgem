@@ -11,7 +11,7 @@ project as a whole.
 ```text
 MIT License
 
-Copyright (c) <year> <copyright holder>
+Copyright (c) 2017 Michal Štrba
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
