@@ -8,6 +8,8 @@ import (
 	"runtime"
 )
 
+// Returns a string so that video player can delete the temporary profile directory
+// after typing exit, Cmd is also used in the exit to kill the process.
 func OpenBrowser() (*exec.Cmd, string, error) {
 	profileDir, err := os.MkdirTemp("", "browser-*")
 	if err != nil {
