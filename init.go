@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/xylecara/xgem/configs"
 )
 
 func initialize() error {
@@ -123,6 +125,7 @@ video.addEventListener("ended", () => {
 		return err
 	}
 
+	jsonPath := filepath.Join(home, ".xgem", "configs.json")
 	htmlPath := filepath.Join(frontEndDir, "index.html")
 	cssPath := filepath.Join(frontEndDir, "style.css")
 	scriptPath := filepath.Join(frontEndDir, "script.js")
@@ -139,6 +142,14 @@ video.addEventListener("ended", () => {
 		if err != nil {
 			return fmt.Errorf("Couldn't build %s \n err: %w", path, err)
 		}
+	}
+
+	userConfigs := configs.Configs{
+		UserBrowser: "firefox",
+	}
+
+	if err := configs.Write(jsonPath, &userConfigs); err != nil {
+		return err
 	}
 
 	return nil

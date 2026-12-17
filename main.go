@@ -12,6 +12,7 @@ import (
 	"syscall"
 
 	"github.com/xylecara/xgem/audio"
+	"github.com/xylecara/xgem/configs"
 	audioPlayer "github.com/xylecara/xgem/player/audio"
 	videoPlayer "github.com/xylecara/xgem/player/video"
 	"github.com/xylecara/xgem/video"
@@ -22,6 +23,13 @@ import (
 func main() {
 	var streamer beep.StreamSeekCloser
 	var format beep.Format
+	home, err := os.UserHomeDir() //used by json configs
+	if err != nil {
+		log.Fatal(err)
+	}
+	configsJSON := filepath.Join(home, ".xgem", "configs.json")
+	
+	
 
 	if len(os.Args) < 2 {
 		fmt.Println("Not enough arguments, try again.")
@@ -43,6 +51,10 @@ func main() {
 		}
 
 	case "playlist-video":
+		userConfigs, err := configs.Read(configsJSON)
+		if err != nil {
+			log.Fatal(err)
+		}
 		commandChan := make(chan string)
 		// Contexts for graceful server shutdowns
 		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -73,7 +85,7 @@ func main() {
 		server.SetVideoFile(mediaPath)
 
 		bConfig := &video.BrowserConfig{
-			Browser: "firefox",
+			Browser: userConfigs.UserBrowser,
 		}
 
 		browser, tempDir, err := bConfig.OpenBrowser() 
@@ -131,6 +143,11 @@ func main() {
 				}
 
 			case ".mp4", ".webm":
+				userConfigs, err := configs.Read(configsJSON)
+				if err != nil {
+					log.Fatal(err)
+				}
+				
 				commandChan := make(chan string)
 				// Contexts for graceful server shutdowns
 				ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -149,7 +166,7 @@ func main() {
 				}()
 
 				bConfig := &video.BrowserConfig{
-					Browser: "firefox",
+					Browser: userConfigs.UserBrowser,
 				}
 		
 				browser, tempDir, err := bConfig.OpenBrowser() 
