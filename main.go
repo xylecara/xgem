@@ -29,8 +29,6 @@ func main() {
 		log.Fatal(err)
 	}
 	configsJSON := filepath.Join(home, ".xgem", "configs.json")
-	
-	
 
 	if len(os.Args) < 2 {
 		fmt.Println("Not enough arguments, try again.")
@@ -58,7 +56,7 @@ func main() {
 		}
 
 	case "init":
-		err := initialize()
+		err := cmd.Initialize(home)
 		if err != nil {
 			log.Fatal(err)
 		}

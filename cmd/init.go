@@ -1,4 +1,4 @@
-package main
+package cmd
 
 import (
 	"fmt"
@@ -8,7 +8,7 @@ import (
 	"github.com/xylecara/xgem/configs"
 )
 
-func initialize() error {
+func Initialize(home string) error {
 	bt := "`"
 
 	html := `<!DOCTYPE html>
@@ -113,14 +113,9 @@ video.addEventListener("ended", () => {
     )
 });`
 
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return err
-	}
-
 	frontEndDir := filepath.Join(home, ".xgem", "front-end")
 
-	err = os.MkdirAll(frontEndDir, 0755)
+	err := os.MkdirAll(frontEndDir, 0755)
 	if err != nil {
 		return err
 	}
