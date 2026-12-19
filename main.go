@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"syscall"
 
-	"github.com/xylecara/xgem/audio"
 	"github.com/xylecara/xgem/cmd"
 	"github.com/xylecara/xgem/configs"
 	audioPlayer "github.com/xylecara/xgem/player/audio"
@@ -70,19 +69,7 @@ func main() {
 		} else {
 			switch ext {
 			case ".wav", ".mp3", ".ogg", ".flac":
-				soundFile, err := os.Open(mediaPath)
-				if err != nil {
-					log.Fatal(err)
-				}
-				defer soundFile.Close()
-
-				streamer, format, err = audio.Decoder(soundFile, ext)
-				if err != nil {
-					log.Fatal(err)
-				}
-				defer streamer.Close()
-
-				err = audioPlayer.SingleTrackAudioPlayer(streamer, format)
+				err := cmd.PlaySingleTrackAudio(mediaPath, ext, streamer, format)
 				if err != nil {
 					log.Fatal(err)
 				}
