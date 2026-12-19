@@ -1,0 +1,78 @@
+package cmd
+
+import (
+	"context"
+	"syscall"
+	"bufio"
+	"os"
+	"os/signal"
+	"log/slog"
+
+	"github.com/xylecara/xgem/video"
+	"github.com/xylecara/xgem/configs"
+	videoPlayer "github.com/xylecara/xgem/player/video"
+)
+
+
+func PlaylistVideo(configsJSON, workDir, mediaPath string) error {
+	userConfigs, err := configs.Read(configsJSON)
+	if err != nil {
+		return err
+	}
+	commandChan := make(chan string)
+	// Contexts for graceful server shutdowns
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	server := &video.Server{
+		CommandChan:  commandChan,
+		PlaylistMode: true,
+	}
+
+	reader := bufio.NewReader(os.Stdin)
+
+	player := &videoPlayer.VideoPlayer{
+		CommandChan:  commandChan,
+		WorkDir:      workDir,
+		PlaylistMode: true,
+
+		Reader:  reader,
+		Server:  server,
+		Stop:    stop,
+	}
+
+	mediaPath, err = videoPlayer.VideoPlaylist(workDir, player.Reader, server)
+	if err != nil {
+		return err
+	}
+
+	server.SetVideoFile(mediaPath)
+
+	bConfig := &video.BrowserConfig{
+		Browser: userConfigs.UserBrowser,
+	}
+
+	browser, tempDir, err := bConfig.OpenBrowser() 
+	if err != nil {
+		return err
+	}
+
+	player.Browser = browser
+ 	player.TempDir = tempDir
+
+	serverDone := make(chan error, 1)
+	go func() {
+		serverDone <- server.StartServer(ctx)
+	}()
+
+	err = player.VideoControls()
+	if err != nil {
+		return err
+	}
+
+	if err := <-serverDone; err != nil {
+		slog.Error("server exited with error", "err", err)
+	}
+
+	return nil
+}

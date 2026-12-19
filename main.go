@@ -12,6 +12,7 @@ import (
 	"syscall"
 
 	"github.com/xylecara/xgem/audio"
+	"github.com/xylecara/xgem/cmd"
 	"github.com/xylecara/xgem/configs"
 	audioPlayer "github.com/xylecara/xgem/player/audio"
 	videoPlayer "github.com/xylecara/xgem/player/video"
@@ -37,11 +38,11 @@ func main() {
 	}
 
 	ext := filepath.Ext(os.Args[1])
-	WorkDir, err := os.Getwd()
+	workDir, err := os.Getwd()
 	if err != nil {
 		log.Fatal(err)
 	}
-	mediaPath := filepath.Join(WorkDir, os.Args[1])
+	mediaPath := filepath.Join(workDir, os.Args[1])
 
 	switch os.Args[1] {
 	case "playlist-audio":
@@ -51,63 +52,9 @@ func main() {
 		}
 
 	case "playlist-video":
-		userConfigs, err := configs.Read(configsJSON)
+		err := cmd.PlaylistVideo(configsJSON, workDir, mediaPath)
 		if err != nil {
 			log.Fatal(err)
-		}
-		commandChan := make(chan string)
-		// Contexts for graceful server shutdowns
-		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-		defer stop()
-
-		server := &video.Server{
-			CommandChan:  commandChan,
-			PlaylistMode: true,
-		}
-
-		reader := bufio.NewReader(os.Stdin)
-
-		player := &videoPlayer.VideoPlayer{
-			CommandChan:  commandChan,
-			WorkDir:      WorkDir,
-			PlaylistMode: true,
-
-			Reader:  reader,
-			Server:  server,
-			Stop:    stop,
-		}
-
-		mediaPath, err = videoPlayer.VideoPlaylist(WorkDir, player.Reader, server)
-		if err != nil {
-			log.Fatal(err)
-		}
-
-		server.SetVideoFile(mediaPath)
-
-		bConfig := &video.BrowserConfig{
-			Browser: userConfigs.UserBrowser,
-		}
-
-		browser, tempDir, err := bConfig.OpenBrowser() 
-		if err != nil {
-			log.Fatal(err)
-		}
-
-		player.Browser = browser
-	 	player.TempDir = tempDir
-
-		serverDone := make(chan error, 1)
-		go func() {
-			serverDone <- server.StartServer(ctx)
-		}()
-
-		err = player.VideoControls()
-		if err != nil {
-			log.Fatal(err)
-		}
-
-		if err := <-serverDone; err != nil {
-			slog.Error("server exited with error", "err", err)
 		}
 
 	case "init":
@@ -178,7 +125,7 @@ func main() {
 
 				player := &videoPlayer.VideoPlayer{
 					CommandChan:  commandChan,
-					WorkDir:      WorkDir,
+					WorkDir:      workDir,
 					PlaylistMode: false,
 
 					Reader:  reader,
