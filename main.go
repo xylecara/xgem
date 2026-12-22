@@ -51,6 +51,12 @@ func main() {
 			log.Fatal(err)
 		}
 
+	case "settings":
+		err := cmd.Settings(home)
+		if err != nil {
+			log.Fatal(err)
+		}
+
 	default:
 		if ext == "" {
 			err := audioPlayer.FolderAudioPlayer(streamer, format)
