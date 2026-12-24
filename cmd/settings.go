@@ -15,11 +15,18 @@ func Settings(home string) error {
 	reader := bufio.NewReader(os.Stdin)
 	jsonPath := filepath.Join(home, ".xgem", "configs.json")
 
-	newConfigs := &configs.Configs{}
+	currentConfigs, err := configs.Read(jsonPath)
+	if err != nil {
+		return err
+	}
+	
+	newConfigs := &configs.Configs{
+		UserBrowser: currentConfigs.UserBrowser,
+	}
 
+fmt.Println("What would you like to change?(if lost enter \"help\" or \"h\")")
 configCli:
 	for {
-		fmt.Println("What would you like to change?")
 		command, err := player.GetInput(reader, "> ")
 		if err != nil {
 			return err
@@ -29,11 +36,18 @@ configCli:
 			fmt.Println("> xgem: Empty command! Try typing \"help\" or \"h\" to learn about commands.")
 		} else {
 			switch strings.ToLower(command[0]) {
+			case "help", "h":
+				fmt.Println(`> xgem command list:
+> help, h     -  shows all the available cmmands
+> save, s     -  saves whatever you have changed in the setttings
+> browser, b  -  asks you which browsr you want to change the current one with
+> display, d  -  displays the current settings for xgem
+> exit, e     -  exits the settings without saving anything`)
+				
 			case "save", "s":
-				if err := configs.Write(jsonPath, newConfigs); err != nil {
-					return err
-				}
-
+				fmt.Printf(`> xgem: here is what will be saved:
+> Browser: %s
+`, newConfigs.UserBrowser)
 				fmt.Println("> xgem: Are you done editing?[y/n]")
 				option, err := player.GetInput(reader, "> ")
 				if err != nil {
@@ -41,6 +55,9 @@ configCli:
 				}
 
 				if strings.ToLower(option[0]) == "y" || strings.ToLower(option[0]) == "yes" {
+					if err := configs.Write(jsonPath, newConfigs); err != nil {
+						return err
+					}
 					fmt.Println("> xgem: All set! Goodbye and enjoy the show!")
 					break configCli
 				}
@@ -54,6 +71,11 @@ configCli:
 
 				newConfigs.UserBrowser = newBrowser[0]
 
+			case "display", "d":
+				fmt.Printf(`> xgem: Here are your current user settings:
+> Browser: %s
+`, currentConfigs.UserBrowser)
+				
 			case "exit", "e":
 				break configCli
 
