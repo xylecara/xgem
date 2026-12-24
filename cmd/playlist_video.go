@@ -27,6 +27,7 @@ func PlaylistVideo(configsJSON, workDir, mediaPath string) error {
 	server := &video.Server{
 		CommandChan:  commandChan,
 		PlaylistMode: true,
+		Autoplay: userConfigs.Autoplay,
 	}
 
 	reader := bufio.NewReader(os.Stdin)

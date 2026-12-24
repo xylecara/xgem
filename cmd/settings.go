@@ -38,16 +38,18 @@ configCli:
 			switch strings.ToLower(command[0]) {
 			case "help", "h":
 				fmt.Println(`> xgem command list:
-> help, h     -  shows all the available cmmands
-> save, s     -  saves whatever you have changed in the setttings
-> browser, b  -  asks you which browsr you want to change the current one with
-> display, d  -  displays the current settings for xgem
-> exit, e     -  exits the settings without saving anything`)
+> help, h       -  shows all the available cmmands
+> save, s       -  saves whatever you have changed in the setttings
+> browser, b    -  asks you which browsr you want to change the current one with
+> autoplay, ap  -  changes the autoplay for video playists
+> display, d    -  displays the current settings for xgem
+> exit, e       -  exits the settings without saving anything`)
 				
 			case "save", "s":
 				fmt.Printf(`> xgem: here is what will be saved:
 > Browser: %s
-`, newConfigs.UserBrowser)
+> Autoplay: %t
+`, newConfigs.UserBrowser, newConfigs.Autoplay)
 				fmt.Println("> xgem: Are you done editing?[y/n]")
 				option, err := player.GetInput(reader, "> ")
 				if err != nil {
@@ -71,10 +73,39 @@ configCli:
 
 				newConfigs.UserBrowser = newBrowser[0]
 
+			case "autoplay", "ap":
+				if currentConfigs.Autoplay {
+					fmt.Println("> xgem: Default autoplay is currently turned on")
+					fmt.Println("> xgem: would you like to turn it off?[y/n]")
+
+					option, err := player.GetInput(reader, "> ")
+					if err != nil {
+						return err
+					}
+
+					if strings.ToLower(option[0]) == "y" || strings.ToLower(option[0]) == "yes" {
+						newConfigs.Autoplay = false
+					}
+
+				} else {
+					fmt.Println("> xgem: Default autoplay is currently turned off")
+					fmt.Println("> xgem: would you like to turn it on?[y/n]")
+
+					option, err := player.GetInput(reader, "> ")
+					if err != nil {
+						return err
+					}
+
+					if strings.ToLower(option[0]) == "y" || strings.ToLower(option[0]) == "yes" {
+						newConfigs.Autoplay = true
+					}
+				}
+				
 			case "display", "d":
 				fmt.Printf(`> xgem: Here are your current user settings:
 > Browser: %s
-`, currentConfigs.UserBrowser)
+> Autoplay: %t
+`, currentConfigs.UserBrowser, currentConfigs.Autoplay)
 				
 			case "exit", "e":
 				break configCli

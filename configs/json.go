@@ -7,6 +7,7 @@ import (
 
 type Configs struct {
 	UserBrowser string `json:"userBrowser"`
+	Autoplay    bool   `json:"autoplay"`
 }
 
 func Read(jsonFilePath string) (Configs, error) {
@@ -37,6 +38,6 @@ func Write(jsonFilePath string, configs *Configs) error {
 	if err := encoder.Encode(&configs); err != nil {
 		return nil
 	}
-	
+
 	return nil
 }
