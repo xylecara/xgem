@@ -105,7 +105,7 @@ player:
 > forward, f   -  jumps the song forward
 > rewind, rw   -  rewinds the song
 > ----  PLAYLIST MODE ONLY  ----
-> skip, s      -  skips the current song
+> next, n      -  skips the current song
 > previous, p  -  returns to the last song in the playlist`)
 
 			case "forward", "f":
@@ -128,7 +128,7 @@ player:
 					}
 				}
 
-			case "skip", "s":
+			case "next", "n":
 				if p.playlistMode {
 					speaker.Lock()
 					currentTrack := p.queue.CurrentTrack

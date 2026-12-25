@@ -120,7 +120,7 @@ configCli:
 					return err
 				}
 
-				if newPlaylistMode[0] != "audio" || newPlaylistMode[0] != "video" {
+				if newPlaylistMode[0] != "audio" && newPlaylistMode[0] != "video" {
 					fmt.Printf("> xgem: Warning: %s is not a valid playlist mode, playlist will not work properly.\n", newPlaylistMode[0])
 				} 
 

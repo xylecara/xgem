@@ -12,6 +12,7 @@ import (
 	"github.com/gopxl/beep/effects"
 	"github.com/gopxl/beep/speaker"
 	"github.com/xylecara/xgem/audio"
+	"github.com/xylecara/xgem/player"
 )
 
 func MultiTrackAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) error {
@@ -24,40 +25,48 @@ func MultiTrackAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) e
 
 initialize:
 	for {
-		var input string
-		fmt.Print("> ")
-		fmt.Scan(&input)
+		input, err := player.GetInput(reader, "> ")
+		if err != nil {
+			return err
+		}
 
-		switch strings.ToLower(input) {
+		switch strings.ToLower(input[0]) {
 		case "exit":
 			os.Exit(0)
-		case "done":
+		case "done", "d":
 			break initialize
 		default:
-			songFile, err := os.Open(input)
-			if err != nil {
-				return err
+			switch filepath.Ext(input[0]) {
+			case ".mp3", ".wav", ".flac", ".ogg": 
+				songFile, err := os.Open(input[0])
+				if err != nil {
+					fmt.Println("> xgem: That file does not exist.")
+					continue
+				}
+				defer songFile.Close()
+				
+				streamer, format, err := audio.Decoder(songFile, input[0])
+				if err != nil {
+					return err
+				}
+	
+				resampled := audio.NewResampledSeekCloser(4, format, targetSampleRate, streamer)
+	
+				title := strings.TrimSuffix(input[0], filepath.Ext(input[0]))
+	
+				speaker.Lock()
+				queue.Add(
+					audio.Track{
+						Streamer: resampled,
+						Format:   beep.Format{SampleRate: targetSampleRate, NumChannels: format.NumChannels, Precision: format.Precision},
+						Title:    title,
+					},
+				)
+				speaker.Unlock()
+
+			default:
+				fmt.Println("> xgem: That is not an audio file.")
 			}
-			defer songFile.Close()
-
-			streamer, format, err := audio.Decoder(songFile, input)
-			if err != nil {
-				return err
-			}
-
-			resampled := audio.NewResampledSeekCloser(4, format, targetSampleRate, streamer)
-
-			title := strings.TrimSuffix(input, filepath.Ext(input))
-
-			speaker.Lock()
-			queue.Add(
-				audio.Track{
-					Streamer: resampled,
-					Format:   beep.Format{SampleRate: targetSampleRate, NumChannels: format.NumChannels, Precision: format.Precision},
-					Title:    title,
-				},
-			)
-			speaker.Unlock()
 		}
 	}
 
