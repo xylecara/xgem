@@ -4,16 +4,14 @@ import (
 	"bufio"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/xylecara/xgem/configs"
 	"github.com/xylecara/xgem/player"
 )
 
-func Settings(home string) error {
+func Settings(jsonPath string) error {
 	reader := bufio.NewReader(os.Stdin)
-	jsonPath := filepath.Join(home, ".xgem", "configs.json")
 
 	currentConfigs, err := configs.Read(jsonPath)
 	if err != nil {

@@ -8,6 +8,7 @@ import (
 
 	"github.com/gopxl/beep"
 	"github.com/xylecara/xgem/cmd"
+	"github.com/xylecara/xgem/configs"
 	audioPlayer "github.com/xylecara/xgem/player/audio"
 )
 
@@ -18,7 +19,11 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	configsJSON := filepath.Join(home, ".xgem", "configs.json")
+	configsJSONPath := filepath.Join(home, ".xgem", "configs.json")
+	userConfigs, err := configs.Read(configsJSONPath)
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	if len(os.Args) < 2 {
 		fmt.Println("Not enough arguments, try again.")
@@ -33,16 +38,41 @@ func main() {
 	mediaPath := filepath.Join(workDir, os.Args[1])
 
 	switch os.Args[1] {
-	case "playlist-audio":
-		err := audioPlayer.MultiTrackAudioPlayer(streamer, format)
-		if err != nil {
-			log.Fatal(err)
-		}
+	case "playlist":
+		if len(os.Args) < 3 {
+			switch userConfigs.PlaylistMode {
+			case "audio":
+				err := audioPlayer.MultiTrackAudioPlayer(streamer, format)
+				if err != nil {
+					log.Fatal(err)
+				}
 
-	case "playlist-video":
-		err := cmd.PlaylistVideo(configsJSON, workDir, mediaPath)
-		if err != nil {
-			log.Fatal(err)
+			case "video":
+				err := cmd.PlaylistVideo(configsJSONPath, workDir, mediaPath)
+				if err != nil {
+					log.Fatal(err)
+				}
+
+			default:
+				fmt.Println("Unknown playlist mode, fix that up first in the settings or explicitly call the \"video\" or \"audio\" arguments after playlist.")
+			}
+		} else {
+		switch os.Args[2] {
+			case "audio":
+				err := audioPlayer.MultiTrackAudioPlayer(streamer, format)
+				if err != nil {
+					log.Fatal(err)
+				}
+	
+			case "video":
+				err := cmd.PlaylistVideo(configsJSONPath, workDir, mediaPath)
+				if err != nil {
+					log.Fatal(err)
+				}
+	
+			default:
+				fmt.Println("Unknown playlist mode.")
+			}
 		}
 
 	case "init":
@@ -52,7 +82,7 @@ func main() {
 		}
 
 	case "settings":
-		err := cmd.Settings(home)
+		err := cmd.Settings(configsJSONPath)
 		if err != nil {
 			log.Fatal(err)
 		}
@@ -72,7 +102,7 @@ func main() {
 				}
 
 			case ".mp4", ".webm":
-				err := cmd.PlaySingleVideo(configsJSON, workDir, mediaPath)
+				err := cmd.PlaySingleVideo(configsJSONPath, workDir, mediaPath)
 				if err != nil {
 					log.Fatal(err)
 				}
