@@ -142,11 +142,14 @@ video.addEventListener("ended", () => {
 	userConfigs := configs.Configs{
 		UserBrowser: "firefox",
 		Autoplay: false,
+		PlaylistMode: "audio",
 	}
 
 	if err := configs.Write(jsonPath, &userConfigs); err != nil {
 		return err
 	}
+
+	fmt.Println("All done!, check your initialized settings with \"xgem settings\" and the \"display\" or \"d\" command.")
 
 	return nil
 }

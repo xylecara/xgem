@@ -6,9 +6,9 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/gopxl/beep"
 	"github.com/xylecara/xgem/cmd"
 	audioPlayer "github.com/xylecara/xgem/player/audio"
-	"github.com/gopxl/beep"
 )
 
 func main() {

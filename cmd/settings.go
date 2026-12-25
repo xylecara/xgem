@@ -22,6 +22,8 @@ func Settings(home string) error {
 	
 	newConfigs := &configs.Configs{
 		UserBrowser: currentConfigs.UserBrowser,
+		Autoplay: currentConfigs.Autoplay,
+		PlaylistMode: currentConfigs.PlaylistMode,
 	}
 
 fmt.Println("What would you like to change?(if lost enter \"help\" or \"h\")")
@@ -39,17 +41,26 @@ configCli:
 			case "help", "h":
 				fmt.Println(`> xgem command list:
 > help, h       -  shows all the available cmmands
+>
 > save, s       -  saves whatever you have changed in the setttings
+>
 > browser, b    -  asks you which browsr you want to change the current one with
+>
 > autoplay, ap  -  changes the autoplay for video playists
+>
 > display, d    -  displays the current settings for xgem
-> exit, e       -  exits the settings without saving anything`)
+>
+> exit, e       -  exits the settings without saving anything
+>
+> playlist, p   -  changes whether playlist mode should default to video playlists or audio playlists
+>                  to eliminate the need of calling the video or audio argument for playlist`)
 				
 			case "save", "s":
 				fmt.Printf(`> xgem: here is what will be saved:
 > Browser: %s
 > Autoplay: %t
-`, newConfigs.UserBrowser, newConfigs.Autoplay)
+> Playlist Mode: %s
+`, newConfigs.UserBrowser, newConfigs.Autoplay, newConfigs.PlaylistMode)
 				fmt.Println("> xgem: Are you done editing?[y/n]")
 				option, err := player.GetInput(reader, "> ")
 				if err != nil {
@@ -100,12 +111,29 @@ configCli:
 						newConfigs.Autoplay = true
 					}
 				}
+
+			case "playlist", "p":
+				fmt.Printf(`> xgem: Playlists currently default to %s, what would you like it to change to?
+> Options to type in ["audio", "video"]
+`, currentConfigs.PlaylistMode)
+
+				newPlaylistMode, err := player.GetInput(reader, "> ")
+				if err != nil {
+					return err
+				}
+
+				if newPlaylistMode[0] != "audio" || newPlaylistMode[0] != "video" {
+					fmt.Printf("> xgem: Warning: %s is not a valid playlist mode, playlist will not work properly.\n", newPlaylistMode[0])
+				} 
+
+				newConfigs.PlaylistMode = newPlaylistMode[0]
 				
 			case "display", "d":
 				fmt.Printf(`> xgem: Here are your current user settings:
 > Browser: %s
 > Autoplay: %t
-`, currentConfigs.UserBrowser, currentConfigs.Autoplay)
+> Playlist Mode: %s
+`, currentConfigs.UserBrowser, currentConfigs.Autoplay, currentConfigs.PlaylistMode)
 				
 			case "exit", "e":
 				break configCli
