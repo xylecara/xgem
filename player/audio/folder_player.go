@@ -22,7 +22,7 @@ func FolderAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) error
 
 	speaker.Init(targetSampleRate, targetSampleRate.N(time.Second/10))
 
-	audioFiles, err := extensions.DirectoryReader(os.Args[1])
+	audioFiles, err := extensions.DirectoryReader(os.Args[1], "audio")
 	if err != nil {
 		return err
 	}

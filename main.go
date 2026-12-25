@@ -88,11 +88,10 @@ func main() {
 		}
 
 	default:
-		if ext == "" {
-			err := audioPlayer.FolderAudioPlayer(streamer, format)
-			if err != nil {
+		if ext == "" { 
+			if err := cmd.FolderPlayer(userConfigs, workDir, streamer, format); err != nil {
 				log.Fatal(err)
-			}
+			}  
 		} else {
 			switch ext {
 			case ".wav", ".mp3", ".ogg", ".flac":

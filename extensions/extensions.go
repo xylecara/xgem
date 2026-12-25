@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/gopxl/beep"
 	"github.com/gopxl/beep/flac"
@@ -55,8 +56,8 @@ func FormatDecoder(ext string, soundFile *os.File) (beep.StreamSeekCloser, beep.
 	return streamer, format, nil
 }
 
-func DirectoryReader(directory string) ([]string, error) {
-	var audioFile []string
+func DirectoryReader(directory, mediaTarget string) ([]string, error) {
+	var mediaFiles []string
 
 	workDir, err := os.Getwd()
 	if err != nil {
@@ -69,13 +70,24 @@ func DirectoryReader(directory string) ([]string, error) {
 	}
 
 	for _, file := range files {
-		switch filepath.Ext(file.Name()) {
-		case ".wav", ".ogg", ".mp3", ".flac":
-			audioFile = append(audioFile, filepath.Join(workDir, directory, file.Name()))
-		default:
-			continue
+		if strings.ToLower(mediaTarget) == "audio" {
+			switch filepath.Ext(file.Name()) {
+			case ".wav", ".ogg", ".mp3", ".flac":
+				mediaFiles = append(mediaFiles, filepath.Join(workDir, directory, file.Name()))
+			default:
+				continue
+			}
+		} else if strings.ToLower(mediaTarget) == "video" {
+			switch filepath.Ext(file.Name()) {
+			case ".mp4", ".webm":
+				mediaFiles = append(mediaFiles, filepath.Join(workDir, directory, file.Name()))
+
+			default:
+				continue
+
+			}
 		}
 	}
 
-	return audioFile, nil
+	return mediaFiles, nil
 }

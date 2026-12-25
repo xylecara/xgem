@@ -54,7 +54,7 @@ playlist:
 
 		_, exists := available[input[0]]
 		if !exists {
-			fmt.Printf("> %s is not a video file", input[0])
+			fmt.Printf("> xgem: %s is not a video file", input[0])
 			continue
 		}
 
