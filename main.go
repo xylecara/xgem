@@ -9,7 +9,6 @@ import (
 	"github.com/gopxl/beep"
 	"github.com/xylecara/xgem/cmd"
 	"github.com/xylecara/xgem/configs"
-	audioPlayer "github.com/xylecara/xgem/player/audio"
 )
 
 func main() {
@@ -45,40 +44,9 @@ func main() {
 
 	switch os.Args[1] {
 	case "playlist":
-		if len(os.Args) < 3 {
-			switch userConfigs.PlaylistMode {
-			case "audio":
-				err := audioPlayer.MultiTrackAudioPlayer(streamer, format)
-				if err != nil {
-					log.Fatal(err)
-				}
-
-			case "video":
-				err := cmd.PlaylistVideo(userConfigs, workDir, false)
-				if err != nil {
-					log.Fatal(err)
-				}
-
-			default:
-				fmt.Println("Unknown playlist mode, fix that up first in the settings or explicitly call the \"video\" or \"audio\" arguments after playlist.")
-			}
-		} else {
-		switch os.Args[2] {
-			case "audio":
-				err := audioPlayer.MultiTrackAudioPlayer(streamer, format)
-				if err != nil {
-					log.Fatal(err)
-				}
-	
-			case "video":
-				err := cmd.PlaylistVideo(userConfigs, workDir, false)
-				if err != nil {
-					log.Fatal(err)
-				}
-	
-			default:
-				fmt.Println("Unknown playlist mode.")
-			}
+		err := cmd.Playlist(configsJSONPath, workDir, streamer, format)
+		if err != nil {
+			log.Fatal(err)
 		}
 
 	case "init":
