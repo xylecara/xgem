@@ -8,7 +8,6 @@ import (
 
 	"github.com/gopxl/beep"
 	"github.com/xylecara/xgem/cmd"
-	"github.com/xylecara/xgem/configs"
 )
 
 func main() {
@@ -18,17 +17,8 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-
-	// Temporary initializer, will remove this once i get rid off userConfigs here.
-	if err := cmd.Initialize(home); err != nil {
-		log.Fatal(err)
-	}
 	
 	configsJSONPath := filepath.Join(home, ".xgem", "configs.json")
-	userConfigs, err := configs.Read(configsJSONPath)
-	if err != nil {
-		log.Fatal(err)
-	}
 
 	if len(os.Args) < 2 {
 		fmt.Println("Not enough arguments, try again.")
@@ -63,7 +53,7 @@ func main() {
 
 	default:
 		if ext == "" { 
-			if err := cmd.FolderPlayer(userConfigs, workDir, streamer, format); err != nil {
+			if err := cmd.FolderPlayer(configsJSONPath, workDir, streamer, format); err != nil {
 				log.Fatal(err)
 			}  
 		} else {
