@@ -48,7 +48,7 @@ func main() {
 				}
 
 			case "video":
-				err := cmd.PlaylistVideo(configsJSONPath, workDir, mediaPath)
+				err := cmd.PlaylistVideo(userConfigs, workDir, false)
 				if err != nil {
 					log.Fatal(err)
 				}
@@ -65,7 +65,7 @@ func main() {
 				}
 	
 			case "video":
-				err := cmd.PlaylistVideo(configsJSONPath, workDir, mediaPath)
+				err := cmd.PlaylistVideo(userConfigs, workDir, false)
 				if err != nil {
 					log.Fatal(err)
 				}

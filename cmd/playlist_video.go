@@ -14,11 +14,7 @@ import (
 )
 
 
-func PlaylistVideo(configsJSON, workDir, mediaPath string) error {
-	userConfigs, err := configs.Read(configsJSON)
-	if err != nil {
-		return err
-	}
+func PlaylistVideo(userConfigs configs.Configs, workDir string, folderMode bool) error {
 	commandChan := make(chan string)
 	// Contexts for graceful server shutdowns
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -42,12 +38,20 @@ func PlaylistVideo(configsJSON, workDir, mediaPath string) error {
 		Stop:    stop,
 	}
 
-	mediaPath, err = videoPlayer.VideoPlaylist(workDir, player.Reader, server)
-	if err != nil {
-		return err
+	if folderMode {
+		mediaPath, err := videoPlayer.FolderVideoPlayer(server)
+		if err != nil {
+			return err
+		}
+		server.SetVideoFile(mediaPath)
+		
+	} else {
+		mediaPath, err := videoPlayer.VideoPlaylist(workDir, player.Reader, server)
+		if err != nil {
+			return err
+		}
+		server.SetVideoFile(mediaPath)
 	}
-
-	server.SetVideoFile(mediaPath)
 
 	bConfig := &video.BrowserConfig{
 		Browser: userConfigs.UserBrowser,
