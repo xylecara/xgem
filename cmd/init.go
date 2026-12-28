@@ -143,6 +143,7 @@ video.addEventListener("ended", () => {
 		UserBrowser: "firefox",
 		Autoplay: false,
 		PlaylistMode: "audio",
+		CustomBrowserPath: "unused",
 	}
 
 	if err := configs.Write(jsonPath, &userConfigs); err != nil {

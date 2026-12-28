@@ -19,6 +19,12 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+
+	// Temporary initializer, will remove this once i get rid off userConfigs here.
+	if err := cmd.Initialize(home); err != nil {
+		log.Fatal(err)
+	}
+	
 	configsJSONPath := filepath.Join(home, ".xgem", "configs.json")
 	userConfigs, err := configs.Read(configsJSONPath)
 	if err != nil {

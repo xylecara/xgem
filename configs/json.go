@@ -6,9 +6,10 @@ import (
 )
 
 type Configs struct {
-	UserBrowser  string `json:"userBrowser"`
-	Autoplay     bool   `json:"autoplay"`
-	PlaylistMode string `json:"PlaylistMode"`
+	UserBrowser       string `json:"userBrowser"`
+	Autoplay          bool   `json:"autoplay"`
+	PlaylistMode      string `json:"playlistMode"`
+	CustomBrowserPath string `json:"customBrowserPath"`
 }
 
 func Read(jsonFilePath string) (Configs, error) {
