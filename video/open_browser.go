@@ -10,6 +10,8 @@ import (
 	"strings"
 )
 
+var ErrUnsupportedBrowser = errors.New("Browser unsupported or configs not initialized yet")
+
 type BrowserConfig struct {
 	Browser string
 }
@@ -31,14 +33,24 @@ func (c *BrowserConfig) OpenBrowser() (*exec.Cmd, string, error) {
 	var cmd *exec.Cmd
 	switch strings.ToLower(c.Browser) {
 	case "firefox":
-		var err error
 		cmd, err = firefoxStartup(profileDir, parsed)
 		if err != nil {
 			return nil, "", err
 		}
+
+	case "chrome", "edge", "ms-edge", "brave":
+		browserBin, err := c.osChromiumPathFinder()
+		if err != nil {
+			return nil, "", err
+		}
+
+		cmd, err = chromiumStartup(browserBin, profileDir, parsed)
+		if err != nil {
+			return nil, "", err
+		}
+	
 	default:
-		err := errors.New("Browser unsupported or configs not initialized yet")
-		return nil, "", err
+		return nil, "", ErrUnsupportedBrowser
 	}
 
 	if err := cmd.Start(); err != nil {
@@ -49,6 +61,59 @@ func (c *BrowserConfig) OpenBrowser() (*exec.Cmd, string, error) {
 	return cmd, profileDir, nil
 }
 
+// Chromium OS helper function
+func (b *BrowserConfig) osChromiumPathFinder() (string, error) {
+	switch runtime.GOOS {
+	case "windows":
+		switch strings.ToLower(b.Browser) {
+			case "chrome":
+				return "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", nil
+				
+			case "ms-edge", "edge":
+				return "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe", nil
+			
+			case "brave":
+				return "C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe", nil
+
+			default:
+				return "", ErrUnsupportedBrowser
+		}
+
+	case "darwin":
+		switch strings.ToLower(b.Browser) {
+			case "chrome":
+				return "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", nil
+	
+			case "ms-edge", "edge":
+				return "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge", nil
+			
+			case "brave":
+				return "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser", nil
+			
+			default:
+				return "", ErrUnsupportedBrowser
+		}
+
+	default:
+		switch strings.ToLower(b.Browser) {
+			case "chrome":
+				return "google-chrome", nil
+	
+			case "ms-edge", "edge":
+				return "microsoft-edge", nil
+			
+			case "brave":
+				return "brave-browser", nil
+			
+			default:
+				return "", ErrUnsupportedBrowser
+		}
+	}
+}
+
+
+
+// Browser startups
 func firefoxStartup(profileDir string, parsed *url.URL) (*exec.Cmd, error) {
 	prefs := `user_pref("media.autoplay.default", 0);` + "\n"
 	if err := os.WriteFile(filepath.Join(profileDir, "user.js"), []byte(prefs), 0600); err != nil {
@@ -60,10 +125,15 @@ func firefoxStartup(profileDir string, parsed *url.URL) (*exec.Cmd, error) {
 	 	return exec.Command("firefox.exe", "-new-window", "--no-remote", "--profile", profileDir, parsed.String()), nil
 
 	case "darwin":
-		return exec.Command("open", "-a", "Firefox", "-new-window", "--no-remote", "--profile", profileDir, parsed.String()), nil
+		return exec.Command("/Applications/Firefox.app/Contents/MacOS/firefox", "-new-window", "--no-remote", "--profile", profileDir, parsed.String()), nil
 
 	default:
 		return exec.Command("firefox", "-new-window", "--no-remote", "--profile", profileDir, parsed.String()), nil
 
 	}
 }
+
+func chromiumStartup(browserBin, profileDir string, parsed *url.URL) (*exec.Cmd, error) {
+	return exec.Command(browserBin, "--user-data-dir=" + profileDir, "--autoplay-policy=no-user-gesture-required", parsed.String()), nil
+}
+
