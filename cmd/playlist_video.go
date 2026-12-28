@@ -62,6 +62,9 @@ func PlaylistVideo(userConfigs configs.Configs, workDir string, folderMode bool)
 		return err
 	}
 
+	// These are added here instead of inside the struct player struct
+	// because the browser will fire up before you finish putting videos
+	// in the playlist mode prompt.
 	player.Browser = browser
  	player.TempDir = tempDir
 
