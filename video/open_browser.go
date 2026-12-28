@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+
+	"github.com/xylecara/xgem/configs"
 )
 
 var ErrUnsupportedBrowser = errors.New("Browser unsupported or configs not initialized yet")
@@ -18,7 +20,7 @@ type BrowserConfig struct {
 
 // Returns a string so that video player can delete the temporary profile directory
 // after typing exit, Cmd is also used in the exit to kill the process.
-func (c *BrowserConfig) OpenBrowser() (*exec.Cmd, string, error) {
+func (c *BrowserConfig) OpenBrowser(userConfigs configs.Configs) (*exec.Cmd, string, error) {
 	profileDir, err := os.MkdirTemp("", "browser-*")
 	if err != nil {
 		return nil, "", err
@@ -48,6 +50,9 @@ func (c *BrowserConfig) OpenBrowser() (*exec.Cmd, string, error) {
 		if err != nil {
 			return nil, "", err
 		}
+
+	case "custom":
+		cmd = exec.Command(userConfigs.CustomBrowserPath)
 	
 	default:
 		return nil, "", ErrUnsupportedBrowser

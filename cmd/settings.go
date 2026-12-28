@@ -38,20 +38,22 @@ configCli:
 			switch strings.ToLower(command[0]) {
 			case "help", "h":
 				fmt.Println(`> xgem command list:
-> help, h       -  shows all the available cmmands
+> help, h         -  shows all the available cmmands
 >
-> save, s       -  saves whatever you have changed in the setttings
+> save, s         -  saves whatever you have changed in the setttings
 >
-> browser, b    -  asks you which browsr you want to change the current one with
+> browser, b      -  asks you which browsr you want to change the current one with
 >
-> autoplay, ap  -  changes the autoplay for video playists
+> autoplay, ap    -  changes the autoplay for video playists
 >
-> display, d    -  displays the current settings for xgem
+> display, d      -  displays the current settings for xgem
 >
-> exit, e       -  exits the settings without saving anything
+> exit, e         -  exits the settings without saving anything
 >
-> playlist, p   -  changes whether playlist mode should default to video playlists or audio playlists
->                  to eliminate the need of calling the video or audio argument for playlist`)
+> playlist, p     -  changes whether playlist mode should default to video playlists or audio playlists
+>                    to eliminate the need of calling the video or audio argument for playlist
+>
+> custom-bp, cbp  -  changes the path so you can run any browser you want(You will need to setup your browser setting as "custom" for this to work),`)
 				
 			case "save", "s":
 				fmt.Printf(`> xgem: here is what will be saved:
@@ -135,6 +137,7 @@ configCli:
 				}
 	
 				newConfigs.CustomBrowserPath = newCustomBrowserPath[0]
+				fmt.Println("> xgem: If you want to use this feature, set your browser into \"custom\" for it to work.")
 				
 			case "display", "d":
 				fmt.Printf(`> xgem: Here are your current user settings:

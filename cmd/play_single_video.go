@@ -40,7 +40,7 @@ func PlaySingleVideo(configsJSON, workDir, mediaPath string) error {
 		Browser: userConfigs.UserBrowser,
 	}
 
-	browser, tempDir, err := bConfig.OpenBrowser() 
+	browser, tempDir, err := bConfig.OpenBrowser(userConfigs) 
 	if err != nil {
 		return err
 	}

@@ -57,7 +57,7 @@ func PlaylistVideo(userConfigs configs.Configs, workDir string, folderMode bool)
 		Browser: userConfigs.UserBrowser,
 	}
 
-	browser, tempDir, err := bConfig.OpenBrowser() 
+	browser, tempDir, err := bConfig.OpenBrowser(userConfigs) 
 	if err != nil {
 		return err
 	}
