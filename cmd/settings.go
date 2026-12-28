@@ -58,7 +58,8 @@ configCli:
 > Browser: %s
 > Autoplay: %t
 > Playlist Mode: %s
-`, newConfigs.UserBrowser, newConfigs.Autoplay, newConfigs.PlaylistMode)
+> Custom Browser Path: %s
+`, newConfigs.UserBrowser, newConfigs.Autoplay, newConfigs.PlaylistMode, newConfigs.CustomBrowserPath)
 				fmt.Println("> xgem: Are you done editing?[y/n]")
 				option, err := player.GetInput(reader, "> ")
 				if err != nil {
@@ -125,13 +126,23 @@ configCli:
 				} 
 
 				newConfigs.PlaylistMode = newPlaylistMode[0]
+
+			case "custom-bp", "cbp":
+				fmt.Println("> xgem: Type in the path to the executable binaries of the browser you'd want to use.")
+				newCustomBrowserPath, err := player.GetInput(reader, "> ")
+				if err != nil {
+					return err
+				}
+	
+				newConfigs.CustomBrowserPath = newCustomBrowserPath[0]
 				
 			case "display", "d":
 				fmt.Printf(`> xgem: Here are your current user settings:
 > Browser: %s
 > Autoplay: %t
 > Playlist Mode: %s
-`, currentConfigs.UserBrowser, currentConfigs.Autoplay, currentConfigs.PlaylistMode)
+> Custom Browser Path: %s
+`, currentConfigs.UserBrowser, currentConfigs.Autoplay, currentConfigs.PlaylistMode, currentConfigs.CustomBrowserPath)
 				
 			case "exit", "e":
 				break configCli
