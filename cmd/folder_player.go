@@ -9,7 +9,12 @@ import (
 	audioPlayer "github.com/xylecara/xgem/player/audio"
 )
 
-func FolderPlayer(userConfigs configs.Configs, workDir string, streamer beep.StreamSeekCloser, format beep.Format) error {
+func FolderPlayer(configsJSONPath string, workDir string, streamer beep.StreamSeekCloser, format beep.Format) error {
+	userConfigs, err := configs.Read(configsJSONPath)
+	if err != nil {
+		return err
+	}
+
 	if len(os.Args) < 3 {
 		switch userConfigs.PlaylistMode {
 		case "audio":
