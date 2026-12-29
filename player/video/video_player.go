@@ -26,6 +26,7 @@ type VideoPlayer struct {
 }
 
 func (p *VideoPlayer) VideoControls() error {
+fmt.Println("Video player is now starting! Type in \"help\" or \"h\" if you get lost.")
 player:
 	for {
 		command, err := player.GetInput(p.Reader, "> ")
@@ -43,6 +44,18 @@ player:
 				os.RemoveAll(p.TempDir)
 				p.Stop()
 				break player
+
+			case "help", "h":
+				fmt.Println(`> xgem: Here are the commands for the video player:
+> exit, e      -  Exits the program.
+> change, c    -  Changes the current video.
+> next, n      -  Goes to the next video.
+> previous, p  -  Goes to the previous video.
+> rl           -  Reloads the browser.
+> pl           -  Plays/Unpauses the video.
+> ps           -  Pauses the video.
+> f            -  Moves the video forward by 5 seconds.
+> rw           -  Rewinds the video backwards by 5 seconds.`)
 
 			case "change", "c":
 				fmt.Println("> xgem: type in a video to change the current one")

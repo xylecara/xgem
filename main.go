@@ -33,6 +33,9 @@ func main() {
 	mediaPath := filepath.Join(workDir, os.Args[1])
 
 	switch os.Args[1] {
+	case "version":
+		cmd.PrintVersion()
+		
 	case "playlist":
 		err := cmd.Playlist(configsJSONPath, workDir, streamer, format)
 		if err != nil {

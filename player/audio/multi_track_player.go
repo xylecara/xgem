@@ -20,7 +20,7 @@ func MultiTrackAudioPlayer(streamer beep.StreamSeekCloser, format beep.Format) e
 	reader := bufio.NewReader(os.Stdin)
 	targetSampleRate := beep.SampleRate(48000)
 
-	fmt.Println("Initializing playlist mode. Type in a song in the current folder to add in the playlist")
+	fmt.Println("Initializing playlist mode. Type in a song in the current folder to add in the playlist.\nType in \"help\" or \"h\" if you get lost.")
 	speaker.Init(targetSampleRate, targetSampleRate.N(time.Second/10))
 
 initialize:
@@ -31,10 +31,18 @@ initialize:
 		}
 
 		switch strings.ToLower(input[0]) {
-		case "exit":
+		case "exit", "e":
 			os.Exit(0)
+
+		case "help", "h":
+			fmt.Println(`> xgem: Here are the commands for audio playlists:
+> Any audio file(.wav, .mp3, .ogg, and .flac only Ex. World.ogg)  -  Adds the audio file to the playlist.
+> exit, e                                                         -  Stops the playlist builder and exits the program.
+> done, d                                                         -  Finalizes the playlist and starts the player.`)			
+			
 		case "done", "d":
 			break initialize
+			
 		default:
 			switch filepath.Ext(input[0]) {
 			case ".mp3", ".wav", ".flac", ".ogg": 

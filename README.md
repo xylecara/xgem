@@ -20,12 +20,23 @@ I have provided the xgem binaries for various OSes and architecture in the githu
 xgem is pretty simple, first you just run `xgem init`, run `xgem settings` and check the configs with `display` or `d` to display the current configs, change it to your liking and you are good to use it.
 
 Here are some extra tips though:
-- place all audio or video files in one directory/folder and call it as an argument in xgem to play an entire playlist instead of using `xgem playlist` and manually putting in each file.
-- use `h` or `help` on any player if you get lost.
-- always include the extension of your file, xgem needs to know whether it is an .mp4 or a .ogg file of course.
+- Place all audio or video files in one directory/folder and call it as an argument in xgem to play an entire playlist instead of using `xgem playlist` and manually putting in each file.
+- Use `h` or `help` on any player if you get lost.
+- Always include the extension of your file, xgem needs to know whether it is an .mp4 or a .ogg file of course.
 
 ## Features
 Well it's a pretty simple thing as it just plays audio and video via gopxl/beep and whatever web browser is sitting in your machine at the moment so don't expect any fancy features or anything.
+
+It does support these extensions:
+### Audio
+- .wav
+- .mp3
+- .ogg
+- .flac(This one may sound buggy)
+
+### Video
+- .mp4
+- .webm
 
 ## XYLEWARE EXTRAS!
 Alright, you maybe asking: "Why is this written in Go and not Rust or C++?" or "Why does it use a web browser to render videos?" All I can say is that Go is a very well written language that is very easy to work with, Go works really well with web technologies(plus I am learning how to make backends so I took that opportunity), and well I specifically made xgem so that I dont have to whip out vlc to play songs or watch AJ's Life episodes I have animated so I just took whatever tool I liked and fit in with my workflow.
